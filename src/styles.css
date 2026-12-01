@@ -590,7 +590,7 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 .home-sign.near { animation: signnear 0.9s ease-in-out infinite; }
 @keyframes signnear { 50% { transform: translateY(-6px) scale(1.04); } }
 
-.pick { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 40%, rgba(8, 21, 33, 0.55), rgba(4, 10, 16, 0.9)); }
+.pick { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: radial-gradient(ellipse at 50% 40%, rgba(8, 21, 33, 0.55), rgba(4, 10, 16, 0.9)); }
 .pick-inner { text-align: center; }
 .pick-title { font-family: var(--f-display); font-size: clamp(36px, 5vw, 56px); font-weight: 500; margin: 6px 0 28px; color: var(--paper); }
 .pick-cards { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
@@ -639,6 +639,15 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 }
 .theme-medieval .panel { --notch: 0px; top: 0; bottom: 0; box-shadow: inset 4px 0 0 var(--wood-d), inset 10px 0 0 var(--wood), inset 13px 0 0 var(--wood-d), inset 16px 0 0 var(--gold), inset 18px 0 0 var(--wood-d); }
 .theme-medieval .panel .panel-scroll { padding-left: 46px; }
+/* phones: the panel is a sheet rising from the bottom (the room stays visible above), framed along its top edge */
+@media (max-width: 760px) {
+  .theme-medieval .panel {
+    top: auto; bottom: 0; height: 66vh; height: 66dvh;
+    box-shadow: inset 0 4px 0 var(--wood-d), inset 0 10px 0 var(--wood), inset 0 13px 0 var(--wood-d), inset 0 16px 0 var(--gold), inset 0 18px 0 var(--wood-d);
+  }
+  .theme-medieval .panel .panel-scroll { padding-left: 22px; }
+  .theme-medieval .panel-close { top: 28px; right: 16px; }
+}
 .theme-medieval .modal-wrap, .theme-medieval .sheet-wrap { background: rgba(10, 6, 3, 0.72); }
 .theme-medieval .modal-scroll { padding: 52px 52px 44px; }
 .theme-medieval .panel::after, .theme-medieval .sheet::after { opacity: 0.5; }
@@ -907,3 +916,16 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 /* the chapter being written now */
 .now-tag { display: inline-block; margin-left: 6px; padding: 2px 6px; font-style: normal; font-family: var(--f-display); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2; color: #fbf1d6; background: var(--accent); vertical-align: 2px; }
 .log-list .yr .now-tag { display: block; width: fit-content; margin: 4px 0 0; }
+
+/* phones: the two travelers side by side, so both are always on screen */
+@media (max-width: 560px) {
+  .pick { padding: 20px 14px; }
+  .pick-title { font-size: 30px; margin-bottom: 18px; }
+  .pick-cards { flex-wrap: nowrap; gap: 10px; }
+  .pick-card, .theme-medieval .pick-card { width: auto; flex: 1 1 0; min-width: 0; padding: 14px 10px 16px; }
+  .pick-sprite { width: 100%; height: auto; aspect-ratio: 150 / 190; max-width: 150px; }
+  .pick-card b { font-size: 17px; }
+  .pick-card span { font-size: 12px; line-height: 1.35; }
+}
+/* touch screens have no arrow keys */
+@media (hover: none) and (pointer: coarse) { .pick-hint { display: none; } }
