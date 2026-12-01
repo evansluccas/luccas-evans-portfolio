@@ -754,7 +754,7 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 .mh-player { top: 14px; left: 14px; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; text-align: left; }
 .mh-player:hover { filter: brightness(1.1); }
 .mh-portrait { position: relative; width: 60px; height: 60px; flex: none; border: 3px solid var(--gold); box-shadow: 0 0 0 2px #120a04; }
-.mh-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 40% 30%; display: block; }
+.mh-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
 .mh-lvl { position: absolute; right: -12px; bottom: -12px; width: 30px; height: 34px; display: grid; place-content: center; text-align: center; font-family: var(--f-display); font-weight: 700; font-size: 15px; line-height: 0.9; color: var(--ink); background: var(--gold); clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%); }
 .mh-lvl small { font-size: 8px; display: block; }
 .mh-id b { display: block; font-family: var(--f-display); font-size: 20px; font-weight: 600; color: var(--paper); }

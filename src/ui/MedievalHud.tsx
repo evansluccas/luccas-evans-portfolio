@@ -52,7 +52,7 @@ export function MedievalHud({ read, total, reduced, tod, onCycleTod, onHero, onV
     <>
       <motion.button className="mh-player pframe" onClick={onHero} initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.3 }} aria-label="Open character sheet">
         <span className="mh-portrait">
-          <img src="/media/profile.jpg" alt="" />
+          <img src="/home/portrait-luccas.webp" alt="" />
           <span className="mh-lvl">
             <small>LV</small>8
           </span>
