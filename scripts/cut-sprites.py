@@ -68,9 +68,16 @@ def cut(name: str, src: str | None = None, rows: int = ROWS, cols: int = COLS, o
     print(name, "frames:", [f.size for f in frames][:3], "scale", round(k, 3))
 
 
-for n in ("a", "b"):
+import sys
+
+# python3 scripts/cut-sprites.py --dengu   re-cuts only the dog
+for n in (() if "--dengu" in sys.argv else ("a", "b")):
     cut(n)
     # seated poses: 2 rows (back at a desk, front reading) x 2 frames.
     # Height chosen so the HEAD matches the standing sprite's head (measured: a x1.51, b x1.33 of 140px).
     cut(n, src=f"traveler-{n}-sit-sheet.png", rows=2, cols=2, out_name=f"traveler-{n}-sit",
         target_h={"a": 211, "b": 186}[n], cell=(200, 240))
+
+# Dengu, the Shiba Inu: 4 rows (walk toward the lower right, walk away to the upper right, sit, lie down) x 4 frames.
+# Left-facing directions are drawn mirrored. Tallest frame 66px: about 40% of the traveler, a Shiba next to a person.
+cut("dengu", src="dengu-sheet.png", rows=4, cols=4, out_name="dengu", target_h=66, cell=(100, 84))

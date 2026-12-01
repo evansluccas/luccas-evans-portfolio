@@ -97,14 +97,17 @@ export function QuestLog({ mode = "voyage", visited, onClose, onTravel, onRead }
     <Modal onClose={onClose} className="log voyage">
       <p className="kicker">The map on the wall</p>
       <h2 className="panel-title">The Voyage</h2>
-      <p className="log-lede">Every chapter of the journey so far. Open one to read it.</p>
+      <p className="log-lede">Every chapter of the journey so far, up to the one I'm writing now. Open one to read it.</p>
       <ol className="log-list">
         {VOYAGE.map((id) => {
           const p = placeById(id);
           return (
             <li key={id} className={visited.has(id) ? "done" : ""}>
               <button onClick={() => onTravel(id)}>
-                <span className="yr">{p.year ?? "Now"}</span>
+                <span className="yr">
+                  {p.year ?? "Next"}
+                  {p.current && <em className="now-tag">Now</em>}
+                </span>
                 <span>
                   <b>{p.company ?? p.name}</b>
                   <small>
@@ -133,7 +136,8 @@ export function Trophies({ onClose, onTravel }: { onClose: () => void; onTravel:
       {chapters.map((p) => (
         <section key={p.id} className="trophy-row">
           <button className="trophy-head" onClick={() => onTravel(p.id)}>
-            <span className="yr">{p.year}</span> <b>{p.company}</b> <small>{p.role}</small> <span className="go">→</span>
+            <span className="yr">{p.year}</span> <b>{p.company}</b>
+            {p.current && <em className="now-tag">Now</em>} <small>{p.role}</small> <span className="go">→</span>
           </button>
           <div className="loot">
             {p.loot!.map((l) => (

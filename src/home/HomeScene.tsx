@@ -10,12 +10,15 @@ import {
   BEAM, INTERACTABLES, LIGHTS, MIRROR, MIRRORED, ROOM, SEATS, SEAT_OF, SPAWN, SHEET, WINDOW, drawTraveler, facingOf, findPath, free, inside, nearOf,
   drawSitting, occluders, sheetSrc, sitSrc, type Facing, type InteractId, type Look, type P,
 } from "./scene";
+import { DOG, dogHit, drawDog, greetDog, newDog, updateDog } from "./dengu";
 
 type Props = {
   look: Look;
   tod: Tod;
   paused: boolean;
   onInteract: (id: InteractId) => void;
+  /** the traveler said hi to Dengu, the dog */
+  onGreetDog?: () => void;
   /** HUD drawn inside the room's frame on desktop (fixed to the screen on phones, where the camera moves). */
   overlay?: React.ReactNode;
 };
@@ -39,12 +42,17 @@ function poly(ctx: CanvasRenderingContext2D, pts: P[]) {
   ctx.closePath();
 }
 
-export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
+type Near = InteractId | "dengu";
+
+export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const prompt = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.9);
   const [narrow, setNarrow] = useState(false);
-  const [near, setNear] = useState<InteractId | null>(null);
+  const [near, setNear] = useState<Near | null>(null);
+  const nearRef = useRef<Near | null>(null);
+  const greetRef = useRef(onGreetDog);
+  greetRef.current = onGreetDog;
   const [ready, setReady] = useState(false);
   const st = useRef({
     pos: [...SPAWN] as P,
@@ -57,6 +65,8 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
     seat: null as SeatState | null,
     fade: 1,
     queued: null as InteractId | null, // clicked while getting up: run once standing
+    dog: newDog(),
+    pendingDog: false, // walking over to say hi to Dengu
   });
   const onInteractRef = useRef(onInteract);
   onInteractRef.current = onInteract;
@@ -100,7 +110,7 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
   useEffect(() => {
     let raf = 0, alive = true;
     const ctx = canvas.current!.getContext("2d")!;
-    Promise.all([loadImg(ROOM.src), loadImg(sheetSrc(look)), loadImg(sitSrc(look))]).then(([room, sheet, sitSheet]) => {
+    Promise.all([loadImg(ROOM.src), loadImg(sheetSrc(look)), loadImg(sitSrc(look)), loadImg(DOG.src)]).then(([room, sheet, sitSheet, dogImg]) => {
       if (!alive) return;
       setReady(true);
       const motes = Array.from({ length: 26 }, (_, i) => ({ x: 600 + ((i * 97) % 380), y: 200 + ((i * 53) % 420), s: 0.4 + (i % 5) * 0.25, p: i }));
@@ -157,6 +167,7 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
         if (kx || ky) {
           s.path = [];
           s.pending = null;
+          s.pendingDog = false;
           const len = Math.hypot(kx, ky);
           const vx = (kx / len) * SPEED * dt, vy = (ky / len) * SPEED * dt;
           const tries: P[] = [[s.pos[0] + vx, s.pos[1] + vy], [s.pos[0] + vx, s.pos[1]], [s.pos[0], s.pos[1] + vy]];
@@ -179,6 +190,11 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
             s.pos = [s.pos[0] + (dx / dist) * step, s.pos[1] + (dy / dist) * step];
           }
           moving = true;
+          if (!s.path.length && s.pendingDog) {
+            s.pendingDog = false;
+            moving = false;
+            setTimeout(() => sayHiRef.current(), 0);
+          }
           if (!s.path.length && s.pending) {
             const it = INTERACTABLES.find((x) => x.id === s.pending)!;
             s.facing = it.face;
@@ -197,8 +213,13 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
         s.walking = moving;
         s.walkT = moving ? s.walkT + dt : 0;
 
-        const here = (s.walking && s.pending) || s.seat ? null : nearOf(s.pos);
-        setNear((n) => (n === (here?.id ?? null) ? n : here?.id ?? null));
+        // Dengu wanders on his own; he's the closest thing to greet when he's right there
+        updateDog(s.dog, dt, s.pos);
+        const busy = (s.walking && (s.pending || s.pendingDog)) || s.seat;
+        const dogClose = Math.hypot(s.dog.pos[0] - s.pos[0], s.dog.pos[1] - s.pos[1]) < 78;
+        const here: Near | null = busy ? null : dogClose ? "dengu" : nearOf(s.pos)?.id ?? null;
+        nearRef.current = here;
+        setNear((n) => (n === here ? n : here));
         // horizontal camera when the room is wider than the screen
         if (stage.current) {
           const k = scaleRef.current, W = boxW.current, roomW = ROOM.w * k;
@@ -253,19 +274,34 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
           ctx.restore();
         }
 
-        if (s.seat?.phase === "sat") {
-          // seated pose (typing at the desk / reading in the armchair), then the furniture in front
-          const cfg = SEATS[s.seat.key];
-          const breath = Math.round(Math.sin(t / 650) * 1);
-          drawSitting(ctx, sitSheet, look, cfg.row, Math.floor(s.seat.t / cfg.period) % 2, cfg.at[0], cfg.at[1] + breath, cfg.flip);
-          cfg.cover.forEach(redraw);
+        const drawPerson = () => {
+          if (s.seat?.phase === "sat") {
+            // seated pose (typing at the desk / reading in the armchair), then the furniture in front
+            const cfg = SEATS[s.seat.key];
+            const breath = Math.round(Math.sin(t / 650) * 1);
+            drawSitting(ctx, sitSheet, look, cfg.row, Math.floor(s.seat.t / cfg.period) % 2, cfg.at[0], cfg.at[1] + breath, cfg.flip);
+            cfg.cover.forEach(redraw);
+          } else {
+            // traveler, then anything standing in front of them
+            ctx.save();
+            ctx.globalAlpha = s.fade;
+            drawTraveler(ctx, sheet, look, s.facing, frame, s.pos[0], s.pos[1]);
+            ctx.restore();
+            if (!(s.seat && s.seat.key === "desk")) occluders(s.pos).forEach((o) => redraw(o.sil!));
+          }
+        };
+        const drawDengu = () => {
+          drawDog(ctx, dogImg, s.dog);
+          occluders(s.dog.pos).forEach((o) => redraw(o.sil!));
+        };
+        // whoever stands further back is drawn first
+        const personY = s.seat?.phase === "sat" ? SEATS[s.seat.key].at[1] : s.pos[1];
+        if (s.dog.pos[1] < personY) {
+          drawDengu();
+          drawPerson();
         } else {
-          // traveler, then anything standing in front of them
-          ctx.save();
-          ctx.globalAlpha = s.fade;
-          drawTraveler(ctx, sheet, look, s.facing, frame, s.pos[0], s.pos[1]);
-          ctx.restore();
-          if (!(s.seat && s.seat.key === "desk")) occluders(s.pos).forEach((o) => redraw(o.sil!));
+          drawPerson();
+          drawDengu();
         }
 
         // lighting by time of day
@@ -311,6 +347,7 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
 
   const goTo = (target: P, pending: InteractId | null = null) => {
     const s = st.current;
+    s.pendingDog = false;
     const path = findPath(s.pos, target);
     if (!path) return;
     s.path = path;
@@ -322,8 +359,30 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
       trigger(pending);
     }
   };
+  // Dengu: say hi if he's right there, otherwise walk over to him first
+  const sayHi = () => {
+    const s = st.current;
+    greetDog(s.dog, s.pos);
+    s.facing = facingOf(s.dog.pos[0] - s.pos[0], s.dog.pos[1] - s.pos[1]);
+    greetRef.current?.();
+  };
+  const sayHiRef = useRef(sayHi);
+  sayHiRef.current = sayHi;
+  const visitDog = () => {
+    const s = st.current;
+    if (s.seat) return;
+    const d = s.dog;
+    if (Math.hypot(d.pos[0] - s.pos[0], d.pos[1] - s.pos[1]) < 90) return sayHi();
+    const side = s.pos[0] < d.pos[0] ? -1 : 1;
+    const spot = ([[side * 50, 10], [-side * 50, 10], [0, 36]] as P[]).map(([dx, dy]) => [d.pos[0] + dx, d.pos[1] + dy] as P).find(free);
+    if (!spot) return;
+    goTo(spot);
+    if (s.path.length) s.pendingDog = true;
+  };
+
   // already close enough? interact right away; otherwise walk there first
-  const interact = (id: InteractId) => {
+  const interact = (id: Near) => {
+    if (id === "dengu") return visitDog();
     const s = st.current;
     if (s.seat) {
       if (s.seat.phase === "out") s.queued = id;
@@ -345,6 +404,7 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
     if (pausedRef.current || st.current.seat) return;
     const r = canvas.current!.getBoundingClientRect();
     const p: P = [((e.clientX - r.left) / r.width) * ROOM.w, ((e.clientY - r.top) / r.height) * ROOM.h];
+    if (dogHit(st.current.dog, p)) return visitDog();
     const hit = INTERACTABLES.find((it) => inside(p, it.hit));
     if (hit) return interact(hit.id);
     goTo(p);
@@ -360,8 +420,8 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
         st.current.keys.add(k);
       } else if (e.key === "e" || e.key === "E" || e.key === "Enter") {
         e.preventDefault();
-        const it = nearOf(st.current.pos);
-        if (it) interact(it.id);
+        const it = nearRef.current;
+        if (it) interact(it);
       }
     };
     const up = (e: KeyboardEvent) => {
@@ -411,7 +471,7 @@ export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
         <div className="home-prompt-anchor" ref={prompt} data-scale={scale}>
           {near && (
             <motion.button key={near} className="home-prompt" onClick={() => interact(near)} initial={{ opacity: 0, y: 6, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
-              <kbd>E</kbd> {INTERACTABLES.find((x) => x.id === near)!.label}
+              <kbd>E</kbd> {near === "dengu" ? "Say hi to Dengu" : INTERACTABLES.find((x) => x.id === near)!.label}
             </motion.button>
           )}
         </div>

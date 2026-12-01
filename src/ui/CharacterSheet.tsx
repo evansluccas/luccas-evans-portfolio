@@ -131,7 +131,7 @@ export function CharacterSheet({ onClose, onTravel }: { onClose: () => void; onT
                   <ItemSlot key={s} i={item(s)} delay={0.25 + k * 0.06} active={inspect.type === "item" && inspect.i === item(s)} onInspect={setInspect} />
                 ))}
               </div>
-              {/* the hero stands on a floating island, like the landmarks on the map */}
+              {/* on the islands map (?map) the hero stands on a floating island; the home hides it for a wooden frame */}
               <motion.div
                 className="portrait hero-stage"
                 initial={{ opacity: 0, y: 160 }}
@@ -195,7 +195,7 @@ export function CharacterSheet({ onClose, onTravel }: { onClose: () => void; onT
                 const p = placeById(u.place);
                 return (
                   <motion.li key={u.place} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.07 }}>
-                    <button onClick={() => onTravel(u.place)} title={`Travel to ${p.name}`}>
+                    <button onClick={() => onTravel(u.place)} title={`Open ${p.name}`}>
                       <span className="node" />
                       <span className="tree-where">
                         {u.year} · {p.name}

@@ -36,6 +36,8 @@ export type Place = {
   kind: Kind;
   glyph: "workshop" | "tower" | "keep" | "forge" | "city" | "lab" | "guild" | "camp" | "lighthouse" | "academy";
   year?: string;
+  /** The chapter being written right now (the current job). */
+  current?: boolean;
   period?: string;
   city?: string;
   role?: string;
@@ -174,14 +176,14 @@ export const PLACES: Place[] = [
   {
     id: "embroker",
     name: "The Experiment Lab",
-    kicker: "Chapter VI · 2024",
+    kicker: "Chapter VI · 2024 — now",
     region: "newworld",
     x: 650, y: 440,
     kind: "chapter", glyph: "lab",
-    year: "2024", period: "2024 — now", city: "California (remote)",
+    year: "2024", current: true, period: "2024 — now", city: "California (remote)",
     role: "Senior Growth Product Manager", company: "Embroker",
     org: "American VC-backed InsurTech with over $150M raised, working with AI, growth and microservices.",
-    teaser: "A growth lab for a US InsurTech",
+    teaser: "The chapter I'm writing now",
     intro: "Find the constraint. Test it. Ship the fix.",
     body: "Running acquisition and retention experiments with the website and front-end teams, to move business metrics, not just funnel metrics.",
     loot: [
@@ -206,18 +208,18 @@ export const PLACES: Place[] = [
   },
   {
     id: "camp",
-    name: "The Hearth",
+    name: "The Armchair",
     kicker: "Side quests",
     region: "brasilis",
     x: 625, y: 1205,
     kind: "camp", glyph: "camp",
     intro: "The parts of the story that aren't on the resume.",
-    memories: [0, 1, 2, 3, 4, 5, 6],
+    memories: [0, 1, 2, 3, 4, 5, 6, 7, 8],
   },
   {
     id: "lighthouse",
     name: "The Open Door",
-    kicker: "Now · Let's build",
+    kicker: "The next chapter · Let's build",
     region: "brasilis",
     x: 1530, y: 1180,
     kind: "lighthouse", glyph: "lighthouse",

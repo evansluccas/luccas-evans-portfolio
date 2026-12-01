@@ -4,7 +4,7 @@ import { LORE, PLACES, REGIONS, START, VOYAGE, WORLD, placeById, type RegionId }
 import { arc } from "./world/geometry";
 import { Panel } from "./ui/Panel";
 import { Intro, QuestLog, Reader, Toast, Trophies, type LogMode } from "./ui/Overlays";
-import { Threshold, WelcomeDialog } from "./ui/Threshold";
+import { DenguDialog, Threshold, WelcomeDialog } from "./ui/Threshold";
 import { MedievalHud } from "./ui/MedievalHud";
 import { CharacterSheet } from "./ui/CharacterSheet";
 // EXPERIMENT: walkable pixel-art home (branch experiment/pixel-home)
@@ -15,7 +15,6 @@ import { GameHud } from "./ui/GameHud";
 import { RealmBackdrop, RealmMap } from "./world/RealmMap";
 import { currentTod, nextTod, todFromHour, todOverride, type Tod } from "./timeOfDay";
 
-const WELCOMED = "le-home-hosted";
 
 
 const ORDER = [...VOYAGE, ...PLACES.map((p) => p.id).filter((id) => !VOYAGE.includes(id))];
@@ -347,21 +346,29 @@ export default function App() {
   }, [open, phase]);
   const chaptersRead = VOYAGE.filter((id) => visited.has(id)).length;
 
-  // entering the home: cross the threshold, then the host greets first-time visitors
+  // entering the home: cross the threshold, then the host greets the traveler
   const [entering, setEntering] = useState(false);
   const [welcome, setWelcome] = useState(false);
   useEffect(() => {
     if (phase !== "home") return;
     if (!reduced) setEntering(true);
-    else if (!localStorage.getItem(WELCOMED)) setWelcome(true);
+    else setWelcome(true);
   }, [phase, reduced]);
   const entered = () => {
     setEntering(false);
-    if (!localStorage.getItem(WELCOMED)) window.setTimeout(() => setWelcome(true), 700);
+    window.setTimeout(() => setWelcome(true), 700);
   };
   const dismissWelcome = () => {
     setWelcome(false);
-    localStorage.setItem(WELCOMED, "1");
+  };
+  // Dengu, the dog: each hello gets a line from the host
+  const [dengu, setDengu] = useState(0); // how many times he's been greeted
+  const [denguOpen, setDenguOpen] = useState(false);
+  const greetDengu = () => {
+    setWelcome(false);
+    setDengu((n) => n + 1);
+    // let the hearts float up first, then the host says something about him
+    window.setTimeout(() => setDenguOpen(true), 900);
   };
   useEffect(() => {
     if (welcome && (open || log || sheet || trophies)) dismissWelcome();
@@ -431,8 +438,9 @@ export default function App() {
         <HomeScene
           look={look}
           tod={tod}
-          paused={!!(openPlace || log || sheet || reading || trophies || entering || welcome)}
+          paused={!!(openPlace || log || sheet || reading || trophies || entering || welcome || denguOpen)}
           onInteract={interactHome}
+          onGreetDog={greetDengu}
           overlay={<MedievalHud part="frame"
           read={chaptersRead}
           total={VOYAGE.length}
@@ -491,6 +499,18 @@ export default function App() {
       )}
 
       <AnimatePresence>
+        {denguOpen && !openPlace && (
+          <DenguDialog
+            key={"dengu-" + dengu}
+            count={dengu}
+            reduced={reduced}
+            onMemories={() => {
+              setDenguOpen(false);
+              setOpen("camp");
+            }}
+            onClose={() => setDenguOpen(false)}
+          />
+        )}
         {welcome && !openPlace && (
           <WelcomeDialog
             key="welcome"

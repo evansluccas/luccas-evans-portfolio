@@ -42,6 +42,7 @@ export function Panel({ place, onClose, onTravel, onRead }: Props) {
         {place.company && (
           <motion.p variants={rise} className="role-line">
             <span>{place.role}</span> <i>at</i> <b>{place.company}</b>
+            {place.current && <em className="now-tag">Current chapter</em>}
           </motion.p>
         )}
         {(place.city || place.org) && (
@@ -79,7 +80,7 @@ export function Panel({ place, onClose, onTravel, onRead }: Props) {
 
         {place.kind === "chapter" && place.projects && (
           <motion.section variants={rise}>
-            <h3 className="sec">Quests completed here <em>{place.projects.length}</em></h3>
+            <h3 className="sec">Quests completed in this chapter <em>{place.projects.length}</em></h3>
             {place.projects.map((slug) => (
               <Quest key={slug} p={projectBySlug(slug)} onRead={onRead} />
             ))}
@@ -92,7 +93,7 @@ export function Panel({ place, onClose, onTravel, onRead }: Props) {
 
         {place.memories && (
           <motion.section variants={rise}>
-            <h3 className="sec">{place.kind === "camp" ? "Memories" : place.memories.length > 1 ? "Memories from here" : "A memory from here"}</h3>
+            <h3 className="sec">{place.kind === "camp" ? "Memories" : place.memories.length > 1 ? "Memories from this chapter" : "A memory from this chapter"}</h3>
             <div className={`polaroids ${place.memories.length > 1 ? "grid" : ""}`}>
               {place.memories.map((i, k) => (
                 <figure key={i} className="polaroid" style={{ ["--r" as string]: `${((k * 37) % 9) - 4}deg` }}>
@@ -254,7 +255,7 @@ function Lighthouse() {
       </ol>
     </motion.section>
     <motion.section variants={rise} className="signal">
-      <h3 className="sec">Light the signal</h3>
+      <h3 className="sec">Knock on the door</h3>
       <a className="signal-main" href={`mailto:${CONTACT.email}?subject=${encodeURIComponent("Let's build something with AI")}`}>
         <small>Tell me what you're building</small>
         {CONTACT.email}
