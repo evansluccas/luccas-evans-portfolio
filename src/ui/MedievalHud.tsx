@@ -25,10 +25,29 @@ type Props = {
   onChronicles: () => void;
   onTrophies: () => void;
   onContact: () => void;
+  /** "frame": portrait, resources and progress (drawn inside the room frame); "menu": the side menu (outside). */
+  part: "frame" | "menu";
 };
 
-export function MedievalHud({ read, total, reduced, tod, onCycleTod, onHero, onVoyage, onChronicles, onTrophies, onContact }: Props) {
-  const role = useTypewriter(ROLES, !reduced);
+export function MedievalHud({ read, total, reduced, tod, onCycleTod, onHero, onVoyage, onChronicles, onTrophies, onContact, part }: Props) {
+  const role = useTypewriter(ROLES, !reduced && part === "frame");
+  if (part === "menu") {
+    return (
+    <motion.nav className="mh-menu" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.6 }} aria-label="Menu">
+      <MenuBtn icon="shield" label="Hero" hotkey="C" onClick={onHero} />
+      <MenuBtn icon="map" label="Voyage" hotkey="L" onClick={onVoyage} badge={total - read > 0 ? total - read : undefined} />
+      <MenuBtn icon="book" label="Chronicles" onClick={onChronicles} />
+      <MenuBtn icon="trophy" label="Trophies" onClick={onTrophies} />
+      <MenuBtn icon="letter" label="Contact" onClick={onContact} />
+      <a className="mh-btn" href={CONTACT.resume} download>
+        <span className="mh-ico">
+          <PixelIcon name="scroll" size={26} />
+        </span>
+        <span className="mh-label">Resume</span>
+      </a>
+    </motion.nav>
+    );
+  }
   return (
     <>
       <motion.button className="mh-player pframe" onClick={onHero} initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.3 }} aria-label="Open character sheet">
@@ -66,19 +85,6 @@ export function MedievalHud({ read, total, reduced, tod, onCycleTod, onHero, onV
         </button>
       </motion.div>
 
-      <motion.nav className="mh-menu" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.6 }} aria-label="Menu">
-        <MenuBtn icon="shield" label="Hero" hotkey="C" onClick={onHero} />
-        <MenuBtn icon="map" label="Voyage" hotkey="L" onClick={onVoyage} badge={total - read > 0 ? total - read : undefined} />
-        <MenuBtn icon="book" label="Chronicles" onClick={onChronicles} />
-        <MenuBtn icon="trophy" label="Trophies" onClick={onTrophies} />
-        <MenuBtn icon="letter" label="Contact" onClick={onContact} />
-        <a className="mh-btn" href={CONTACT.resume} download>
-          <span className="mh-ico">
-            <PixelIcon name="scroll" size={26} />
-          </span>
-          <span className="mh-label">Resume</span>
-        </a>
-      </motion.nav>
 
       <motion.div className="mh-journey pframe" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.7 }}>
         <span>

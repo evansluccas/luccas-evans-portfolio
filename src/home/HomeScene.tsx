@@ -11,7 +11,14 @@ import {
   drawSitting, occluders, sheetSrc, sitSrc, type Facing, type InteractId, type Look, type P,
 } from "./scene";
 
-type Props = { look: Look; tod: Tod; paused: boolean; onInteract: (id: InteractId) => void };
+type Props = {
+  look: Look;
+  tod: Tod;
+  paused: boolean;
+  onInteract: (id: InteractId) => void;
+  /** HUD drawn inside the room's frame on desktop (fixed to the screen on phones, where the camera moves). */
+  overlay?: React.ReactNode;
+};
 
 const SPEED = 230; // px per second (image space)
 const SIT_TIME = 0.45; // seconds to sit down / stand up
@@ -32,10 +39,11 @@ function poly(ctx: CanvasRenderingContext2D, pts: P[]) {
   ctx.closePath();
 }
 
-export function HomeScene({ look, tod, paused, onInteract }: Props) {
+export function HomeScene({ look, tod, paused, onInteract, overlay }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const prompt = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.9);
+  const [narrow, setNarrow] = useState(false);
   const [near, setNear] = useState<InteractId | null>(null);
   const [ready, setReady] = useState(false);
   const st = useRef({
@@ -81,6 +89,7 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
       boxW.current = width;
       // phones: show the room bigger than the screen and let the camera follow the traveler
       const narrow = width < 760;
+      setNarrow(narrow);
       setScale(narrow ? Math.min((height * 0.62) / ROOM.h, 0.7) : Math.min(width / ROOM.w, (height - 40) / ROOM.h, 1.25));
     });
     ro.observe(box.current!);
@@ -248,7 +257,7 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
           // seated pose (typing at the desk / reading in the armchair), then the furniture in front
           const cfg = SEATS[s.seat.key];
           const breath = Math.round(Math.sin(t / 650) * 1);
-          drawSitting(ctx, sitSheet, look, cfg.row, Math.floor(s.seat.t / cfg.period) % 2, cfg.at[0], cfg.at[1] + breath);
+          drawSitting(ctx, sitSheet, look, cfg.row, Math.floor(s.seat.t / cfg.period) % 2, cfg.at[0], cfg.at[1] + breath, cfg.flip);
           cfg.cover.forEach(redraw);
         } else {
           // traveler, then anything standing in front of them
@@ -406,7 +415,9 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
             </motion.button>
           )}
         </div>
+        {!narrow && <div className="home-frame-hud">{overlay}</div>}
       </motion.div>
+      {narrow && overlay}
       <p className="home-hint">Click to walk · arrows or WASD · walk up to a sign and press E</p>
     </div>
   );

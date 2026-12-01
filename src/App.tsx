@@ -420,11 +420,12 @@ export default function App() {
       </AnimatePresence>
 
       {phase === "home" && look && (
-        <HomeScene look={look} tod={tod} paused={!!(openPlace || log || sheet || reading || trophies)} onInteract={interactHome} />
-      )}
-
-      {phase === "home" && (
-        <MedievalHud
+        <HomeScene
+          look={look}
+          tod={tod}
+          paused={!!(openPlace || log || sheet || reading || trophies)}
+          onInteract={interactHome}
+          overlay={<MedievalHud part="frame"
           read={chaptersRead}
           total={VOYAGE.length}
           reduced={reduced}
@@ -438,8 +439,25 @@ export default function App() {
           onChronicles={() => setLog("chronicles")}
           onTrophies={() => setTrophies(true)}
           onContact={() => setOpen("lighthouse")}
+        />}
         />
       )}
+
+      {phase === "home" && <MedievalHud part="menu"
+          read={chaptersRead}
+          total={VOYAGE.length}
+          reduced={reduced}
+          tod={tod}
+          onCycleTod={() => {
+            todManual.current = true;
+            setTod(nextTod);
+          }}
+          onHero={() => setSheet(true)}
+          onVoyage={() => setLog("voyage")}
+          onChronicles={() => setLog("chronicles")}
+          onTrophies={() => setTrophies(true)}
+          onContact={() => setOpen("lighthouse")}
+        />}
 
       {phase === "map" && (
           <GameHud

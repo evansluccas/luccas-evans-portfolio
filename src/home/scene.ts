@@ -18,7 +18,8 @@ export const INTERACTABLES = layout.interactables as {
 }[];
 
 /** Where the traveler sits for an interaction; `cover` is the furniture redrawn in front of them. */
-export type Seat = { at: P; facing: Facing; row: number; period: number; cover: P[][] };
+/** flip mirrors the pose so it faces the same way as the furniture (the armchair faces down-right). */
+export type Seat = { at: P; facing: Facing; row: number; period: number; flip: boolean; cover: P[][] };
 export const SEATS = layout.seats as unknown as Record<"armchair" | "desk", Seat>;
 export const SEAT_OF: Partial<Record<InteractId, keyof typeof SEATS>> = { armchair: "armchair", desk: "desk" };
 export const MIRROR = layout.mirror as unknown as { glass: P[]; center: P; stand: P };
@@ -59,10 +60,20 @@ const HIP: Record<Look, [P, P]> = {
 };
 
 /** Draw a seated pose so its hips land exactly on (x, y): the seat surface in the room image. */
-export function drawSitting(ctx: CanvasRenderingContext2D, img: HTMLImageElement, look: Look, row: number, frame: number, x: number, y: number) {
+export function drawSitting(ctx: CanvasRenderingContext2D, img: HTMLImageElement, look: Look, row: number, frame: number, x: number, y: number, flip = false) {
   const k = SHEET.scale;
   const [hx, hy] = HIP[look][row];
-  ctx.drawImage(img, frame * SIT.cellW, row * SIT.cellH, SIT.cellW, SIT.cellH, x - hx * k, y - hy * k, SIT.cellW * k, SIT.cellH * k);
+  const w = SIT.cellW * k, h = SIT.cellH * k;
+  if (!flip) {
+    ctx.drawImage(img, frame * SIT.cellW, row * SIT.cellH, SIT.cellW, SIT.cellH, x - hx * k, y - hy * k, w, h);
+    return;
+  }
+  // mirrored: the hip point mirrors too, so the hips still land on (x, y)
+  ctx.save();
+  ctx.translate(x + hx * k, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(img, frame * SIT.cellW, row * SIT.cellH, SIT.cellW, SIT.cellH, 0, y - hy * k, w, h);
+  ctx.restore();
 }
 
 /* ---------------- geometry ---------------- */
