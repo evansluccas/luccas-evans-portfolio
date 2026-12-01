@@ -45,11 +45,12 @@ export function CharacterSheet({ onClose, onTravel }: { onClose: () => void; onT
         transition={{ type: "spring", stiffness: 200, damping: 24 }}
       >
         <header className="sheet-head">
-          <p>
-            <span className="kicker">The Guild Hall</span> Character sheet
-          </p>
-          <button className="sheet-close" onClick={onClose}>
-            <kbd>Esc</kbd> Back to map
+          <div>
+            <p className="kicker">The Guild Hall</p>
+            <h2 className="sheet-title">Character sheet</h2>
+          </div>
+          <button className="panel-close sheet-close" onClick={onClose}>
+            <span>Esc</span> Back to map
           </button>
         </header>
 
@@ -130,16 +131,20 @@ export function CharacterSheet({ onClose, onTravel }: { onClose: () => void; onT
                   <ItemSlot key={s} i={item(s)} delay={0.25 + k * 0.06} active={inspect.type === "item" && inspect.i === item(s)} onInspect={setInspect} />
                 ))}
               </div>
-              <motion.div className="portrait" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.6 }}>
-                <div className="portrait-frame">
-                  <img src="/media/profile.jpg" alt="Luccas Evans" />
+              {/* the hero stands on a floating island, like the landmarks on the map */}
+              <motion.div
+                className="portrait hero-stage"
+                initial={{ opacity: 0, y: 160 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1, type: "spring", stiffness: 60, damping: 13 }}
+              >
+                <div className="hero-float">
+                  <div className="portrait-frame">
+                    <img src="/media/profile.jpg" alt="Luccas Evans" />
+                  </div>
+                  <p className="portrait-plate">The Experimenter</p>
+                  <HeroIsland />
                 </div>
-                <div className="embers" aria-hidden>
-                  {Array.from({ length: 10 }, (_, i) => (
-                    <i key={i} style={{ left: `${8 + i * 9}%`, animationDelay: `${i * -0.7}s` }} />
-                  ))}
-                </div>
-                <p className="portrait-plate">The Experimenter</p>
               </motion.div>
               <div className="slots">
                 {RIGHT.map((s, k) => (
@@ -303,6 +308,48 @@ function SlotIcon({ slot }: { slot: Slot }) {
   return (
     <svg viewBox="0 0 24 24" className="slot-icon" aria-hidden>
       {d[slot]}
+    </svg>
+  );
+}
+
+/** A small floating island under the portrait: same grass, rock, plinth and waterfall as the map. */
+function HeroIsland() {
+  return (
+    <svg className="hero-island" viewBox="0 0 340 230" aria-hidden>
+      <defs>
+        <linearGradient id="hiRock" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#6b7090" />
+          <stop offset="50%" stopColor="#3a3f5c" />
+          <stop offset="100%" stopColor="#1e2238" stopOpacity="0.35" />
+        </linearGradient>
+        <linearGradient id="hiGrass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#b7c49a" />
+          <stop offset="100%" stopColor="#8d9f73" />
+        </linearGradient>
+        <linearGradient id="hiFall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#d8ecf7" stopOpacity=".85" />
+          <stop offset="100%" stopColor="#d8ecf7" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M14 62 L40 108 L62 96 L88 150 L112 132 L140 200 L170 226 L196 186 L222 196 L246 140 L270 150 L294 102 L326 62 Z" fill="url(#hiRock)" />
+      <path d="M60 90 L84 140 M150 100 L168 190 M230 96 L214 160 M280 86 L268 120" stroke="rgba(0,0,0,.25)" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <rect x="250" y="80" width="12" height="110" fill="url(#hiFall)" />
+      <line x1="254" y1="80" x2="254" y2="180" className="fall-line" />
+      <ellipse cx="170" cy="70" rx="158" ry="40" fill="#4d5a45" />
+      <ellipse cx="170" cy="58" rx="158" ry="40" fill="url(#hiGrass)" stroke="#2f3a2b" strokeWidth="2.5" />
+      <ellipse cx="170" cy="58" rx="120" ry="26" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="2" />
+      {[
+        [40, 62, 0.8], [62, 76, 1], [292, 60, 0.9], [270, 78, 0.75], [30, 48, 0.6], [306, 46, 0.65],
+      ].map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <ellipse cy="4" rx="14" ry="5" fill="rgba(0,0,0,.22)" />
+          <path d="M0 -44 L15 -12 L-15 -12Z" fill="#3f5a45" />
+          <path d="M0 -30 L18 2 L-18 2Z" fill="#344c3a" />
+        </g>
+      ))}
+      <ellipse cx="170" cy="62" rx="92" ry="22" fill="#2b3346" />
+      <ellipse cx="170" cy="56" rx="92" ry="22" fill="#59627a" />
+      <ellipse cx="170" cy="53" rx="78" ry="16" fill="#6d7690" />
     </svg>
   );
 }
