@@ -59,6 +59,10 @@ const ICONS: Record<string, string[]> = {
     "............", "..w.w.w.....", "...w.w.w....", "............", ".kkkkkkkk...", ".kbbbbbbkkk.",
     ".kwwwwwwkwk.", ".kwppwwwkwk.", ".kwppwwwkkk.", ".kwwwwwwk...", "..kkkkkk....", "............",
   ],
+  heart: [
+    "............", ".kkk..kkk...", "krrrkkrrrk..", "krwrrrrrrrk.", "krrrrrrrrrk.", "krrrrrrrrrk.",
+    ".krrrrrrrk..", "..krrrrrk...", "...krrrk....", "....krk.....", ".....k......", "............",
+  ],
   close: [
     "............", ".kk......kk.", ".kgk....kgk.", "..kgk..kgk..", "...kgkkgk...", "....kggk....",
     "....kggk....", "...kgkkgk...", "..kgk..kgk..", ".kgk....kgk.", ".kk......kk.", "............",

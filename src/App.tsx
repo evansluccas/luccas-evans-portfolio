@@ -332,7 +332,7 @@ export default function App() {
     if (id === "bookshelf") setLog("chronicles");
     else if (id === "painting") setLog("voyage");
     else if (id === "mirror") setSheet(true);
-    else if (id === "fireplace") setOpen("camp");
+    else if (id === "armchair") setOpen("camp");
     else if (id === "desk") setOpen("guild");
     else if (id === "door") setOpen("lighthouse");
     else if (id === "trophies") setTrophies(true);

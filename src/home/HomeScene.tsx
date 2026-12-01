@@ -7,13 +7,16 @@ import { motion } from "framer-motion";
 import type { Tod } from "../timeOfDay";
 import { PixelIcon } from "../ui/PixelIcon";
 import {
-  BEAM, INTERACTABLES, LIGHTS, ROOM, SPAWN, SHEET, WINDOW, drawTraveler, facingOf, findPath, free, inside, nearOf, occluders, sheetSrc,
-  type Facing, type InteractId, type Look, type P,
+  BEAM, INTERACTABLES, LIGHTS, MIRROR, MIRRORED, ROOM, SEATS, SEAT_OF, SPAWN, SHEET, WINDOW, drawTraveler, facingOf, findPath, free, inside, nearOf,
+  drawSitting, occluders, sheetSrc, sitSrc, type Facing, type InteractId, type Look, type P,
 } from "./scene";
 
 type Props = { look: Look; tod: Tod; paused: boolean; onInteract: (id: InteractId) => void };
 
 const SPEED = 230; // px per second (image space)
+const SIT_TIME = 0.45; // seconds to sit down / stand up
+
+type SeatState = { key: keyof typeof SEATS; id: InteractId; phase: "in" | "sat" | "out"; t: number; from: P; seenPaused: boolean };
 const WALK = [1, 0, 2, 0]; // sheet columns: step L, idle, step R, idle
 
 const loadImg = (src: string) =>
@@ -43,9 +46,26 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
     walkT: 0,
     pending: null as InteractId | null,
     keys: new Set<string>(),
+    seat: null as SeatState | null,
+    fade: 1,
+    queued: null as InteractId | null, // clicked while getting up: run once standing
   });
   const onInteractRef = useRef(onInteract);
   onInteractRef.current = onInteract;
+  /** Run an interaction: objects with a seat make the traveler sit down first. */
+  const trigger = (id: InteractId) => {
+    const s = st.current;
+    const key = SEAT_OF[id];
+    // the mirror: a beat to look at the reflection before the character sheet opens
+    if (id === "mirror") return void setTimeout(() => onInteractRef.current(id), 900);
+    if (!key) return onInteractRef.current(id);
+    s.path = [];
+    s.pending = null;
+    s.seat = { key, id, phase: "in", t: 0, from: [...s.pos] as P, seenPaused: false };
+    setTimeout(() => onInteractRef.current(id), SIT_TIME * 1000 + 80);
+  };
+  const triggerRef = useRef(trigger);
+  triggerRef.current = trigger;
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
 
@@ -71,7 +91,7 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
   useEffect(() => {
     let raf = 0, alive = true;
     const ctx = canvas.current!.getContext("2d")!;
-    Promise.all([loadImg(ROOM.src), loadImg(sheetSrc(look))]).then(([room, sheet]) => {
+    Promise.all([loadImg(ROOM.src), loadImg(sheetSrc(look)), loadImg(sitSrc(look))]).then(([room, sheet, sitSheet]) => {
       if (!alive) return;
       setReady(true);
       const motes = Array.from({ length: 26 }, (_, i) => ({ x: 600 + ((i * 97) % 380), y: 200 + ((i * 53) % 420), s: 0.4 + (i % 5) * 0.25, p: i }));
@@ -82,9 +102,43 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
         last = t;
         const s = st.current;
 
+        // sitting down / sitting / standing up
+        const seat = s.seat;
+        if (seat) {
+          const cfg = SEATS[seat.key];
+          const stand = INTERACTABLES.find((x) => x.id === seat.id)!.stand;
+          if (pausedRef.current) seat.seenPaused = true;
+          if (seat.phase === "in") {
+            seat.t = Math.min(1, seat.t + dt / SIT_TIME);
+            if (seat.key === "desk") s.fade = Math.abs(1 - seat.t * 2);
+            else s.pos = [seat.from[0] + (cfg.at[0] - seat.from[0]) * seat.t, seat.from[1] + (cfg.at[1] - seat.from[1]) * seat.t];
+            if (seat.t >= 1) Object.assign(seat, { phase: "sat", t: 0 }), (s.pos = [...cfg.at] as P), (s.fade = 1);
+          } else if (seat.phase === "sat") {
+            seat.t += dt;
+            const leave = (seat.seenPaused && !pausedRef.current) || (!seat.seenPaused && seat.t > 2) || s.keys.size > 0;
+            if (leave) Object.assign(seat, { phase: "out", t: 0, from: [...cfg.at] as P });
+          } else {
+            seat.t = Math.min(1, seat.t + dt / SIT_TIME);
+            if (seat.key === "desk") {
+              s.fade = Math.abs(1 - seat.t * 2);
+              if (seat.t >= 0.5) s.pos = [...stand] as P;
+            } else s.pos = [seat.from[0] + (stand[0] - seat.from[0]) * seat.t, seat.from[1] + (stand[1] - seat.from[1]) * seat.t];
+            if (seat.t >= 1) {
+              s.seat = null;
+              s.pos = [...stand] as P;
+              s.fade = 1;
+              if (s.queued) {
+                const q = s.queued;
+                s.queued = null;
+                setTimeout(() => interactRef.current(q), 0);
+              }
+            }
+          }
+        }
+
         // keyboard movement (screen directions)
         let kx = 0, ky = 0;
-        if (!pausedRef.current) {
+        if (!pausedRef.current && !s.seat) {
           if (s.keys.has("up")) ky -= 1;
           if (s.keys.has("down")) ky += 1;
           if (s.keys.has("left")) kx -= 1;
@@ -122,13 +176,19 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
             const id = s.pending;
             s.pending = null;
             moving = false;
-            setTimeout(() => onInteractRef.current(id), 150);
+            setTimeout(() => triggerRef.current(id), 150);
           }
         }
+        if (s.seat && s.seat.phase !== "sat") {
+          moving = s.seat.key !== "desk";
+          const to = s.seat.phase === "in" ? SEATS[s.seat.key].at : INTERACTABLES.find((x) => x.id === s.seat!.id)!.stand;
+          if (moving) s.facing = facingOf(to[0] - s.pos[0], to[1] - s.pos[1]);
+        }
+        if (s.seat?.phase === "sat") s.facing = SEATS[s.seat.key].facing;
         s.walking = moving;
         s.walkT = moving ? s.walkT + dt : 0;
 
-        const here = s.walking && s.pending ? null : nearOf(s.pos);
+        const here = (s.walking && s.pending) || s.seat ? null : nearOf(s.pos);
         setNear((n) => (n === (here?.id ?? null) ? n : here?.id ?? null));
         // horizontal camera when the room is wider than the screen
         if (stage.current) {
@@ -138,7 +198,8 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
         }
         if (prompt.current) {
           const k = prompt.current.dataset.scale ? Number(prompt.current.dataset.scale) : 1;
-          prompt.current.style.transform = `translate(${s.pos[0] * k}px, ${(s.pos[1] - SHEET.cellH * SHEET.scale - 6) * k}px)`;
+          // beside the traveler's head, so it never hides what they are looking at
+          prompt.current.style.transform = `translate(${(s.pos[0] + 44) * k}px, ${(s.pos[1] - SHEET.cellH * SHEET.scale * 0.72) * k}px)`;
         }
 
         // ---- draw ----
@@ -158,16 +219,45 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
           ctx.restore();
         }
 
-        // traveler, then anything standing in front of them
         const frame = s.walking ? WALK[Math.floor(s.walkT * 9) % 4] : 0;
-        drawTraveler(ctx, sheet, look, s.facing, frame, s.pos[0], s.pos[1]);
-        occluders(s.pos).forEach((o) => {
+        const redraw = (shape: P[]) => {
           ctx.save();
-          poly(ctx, o.sil!);
+          poly(ctx, shape);
           ctx.clip();
           ctx.drawImage(room, 0, 0);
           ctx.restore();
-        });
+        };
+
+        // reflection in the mirror (fades in as the traveler gets close)
+        const md = Math.hypot(s.pos[0] - MIRROR.stand[0], s.pos[1] - MIRROR.stand[1]);
+        if (md < 260 && !s.seat) {
+          ctx.save();
+          poly(ctx, MIRROR.glass);
+          ctx.clip();
+          ctx.globalAlpha = Math.min(1, (260 - md) / 120) * 0.8;
+          const rx = MIRROR.center[0] + (s.pos[0] - MIRROR.stand[0]) * 0.22;
+          const ry = MIRROR.center[1] - 14 + (s.pos[1] - MIRROR.stand[1]) * 0.12;
+          drawTraveler(ctx, sheet, look, MIRRORED[s.facing], frame, rx, ry, 0.62, false);
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = "rgb(175,212,236)";
+          ctx.fillRect(0, 0, ROOM.w, ROOM.h);
+          ctx.restore();
+        }
+
+        if (s.seat?.phase === "sat") {
+          // seated pose (typing at the desk / reading in the armchair), then the furniture in front
+          const cfg = SEATS[s.seat.key];
+          const breath = Math.round(Math.sin(t / 650) * 1);
+          drawSitting(ctx, sitSheet, look, cfg.row, Math.floor(s.seat.t / cfg.period) % 2, cfg.at[0], cfg.at[1] + breath);
+          cfg.cover.forEach(redraw);
+        } else {
+          // traveler, then anything standing in front of them
+          ctx.save();
+          ctx.globalAlpha = s.fade;
+          drawTraveler(ctx, sheet, look, s.facing, frame, s.pos[0], s.pos[1]);
+          ctx.restore();
+          if (!(s.seat && s.seat.key === "desk")) occluders(s.pos).forEach((o) => redraw(o.sil!));
+        }
 
         // lighting by time of day
         if (tod === "night") {
@@ -220,23 +310,30 @@ export function HomeScene({ look, tod, paused, onInteract }: Props) {
       s.path = [];
       s.pending = null;
       s.facing = INTERACTABLES.find((x) => x.id === pending)!.face;
-      onInteractRef.current(pending);
+      trigger(pending);
     }
   };
   // already close enough? interact right away; otherwise walk there first
   const interact = (id: InteractId) => {
     const s = st.current;
+    if (s.seat) {
+      if (s.seat.phase === "out") s.queued = id;
+      return;
+    }
     if (nearOf(s.pos)?.id === id) {
       s.path = [];
       s.pending = null;
       s.facing = INTERACTABLES.find((x) => x.id === id)!.face;
-      return onInteractRef.current(id);
+      return trigger(id);
     }
     goTo(INTERACTABLES.find((x) => x.id === id)!.stand, id);
   };
 
+  const interactRef = useRef(interact);
+  interactRef.current = interact;
+
   const onClick = (e: React.MouseEvent) => {
-    if (pausedRef.current) return;
+    if (pausedRef.current || st.current.seat) return;
     const r = canvas.current!.getBoundingClientRect();
     const p: P = [((e.clientX - r.left) / r.width) * ROOM.w, ((e.clientY - r.top) / r.height) * ROOM.h];
     const hit = INTERACTABLES.find((it) => inside(p, it.hit));

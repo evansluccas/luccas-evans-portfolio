@@ -846,3 +846,6 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
   .theme-medieval .home-sign .hs-ico { width: 26px; height: 26px; }
   .theme-medieval .home-sign .picon { width: 18px; height: 18px; }
 }
+.home-prompt { translate: 0 -50%; }
+.home-prompt::after { left: -8px; bottom: auto; top: 50%; translate: 0 -50%; border: 6px solid transparent; border-right-color: var(--ink); border-left: 0; }
+.theme-medieval .home-prompt::after { border-right-color: var(--wood-d); border-top-color: transparent; }

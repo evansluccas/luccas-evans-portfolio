@@ -8,7 +8,7 @@ import layout from "./layout.json";
 export type P = [number, number];
 export type Look = "a" | "b";
 export type Facing = "dr" | "dl" | "ur" | "ul";
-export type InteractId = "bookshelf" | "mirror" | "fireplace" | "desk" | "door" | "painting" | "trophies";
+export type InteractId = "bookshelf" | "mirror" | "armchair" | "desk" | "door" | "painting" | "trophies";
 
 export const ROOM = layout.image;
 export const SPAWN = layout.spawn as P;
@@ -16,6 +16,12 @@ export const PROPS = layout.props.map((p) => ({ name: p.name, foot: p.foot as P[
 export const INTERACTABLES = layout.interactables as {
   id: InteractId; label: string; hint: string; icon: string; stand: P; face: Facing; anchor: P; hit: P[]; zone?: P[];
 }[];
+
+/** Where the traveler sits for an interaction; `cover` is the furniture redrawn in front of them. */
+export type Seat = { at: P; facing: Facing; row: number; period: number; cover: P[][] };
+export const SEATS = layout.seats as unknown as Record<"armchair" | "desk", Seat>;
+export const SEAT_OF: Partial<Record<InteractId, keyof typeof SEATS>> = { armchair: "armchair", desk: "desk" };
+export const MIRROR = layout.mirror as unknown as { glass: P[]; center: P; stand: P };
 
 /* ---------------- sprites ---------------- */
 
@@ -26,18 +32,37 @@ export const ROWS: Record<Look, Record<Facing, number>> = {
   b: { dr: 0, dl: 1, ur: 2, ul: 3 },
 };
 export const sheetSrc = (look: Look) => `/home/traveler-${look}.webp`;
-
-export function drawTraveler(ctx: CanvasRenderingContext2D, img: HTMLImageElement, look: Look, facing: Facing, frame: number, x: number, y: number) {
-  const { cellW, cellH, scale } = SHEET;
+export function drawTraveler(ctx: CanvasRenderingContext2D, img: HTMLImageElement, look: Look, facing: Facing, frame: number, x: number, y: number, k = 1, shadow = true) {
+  const { cellW, cellH } = SHEET;
+  const scale = SHEET.scale * k;
   const w = cellW * scale, h = cellH * scale;
-  // soft contact shadow
-  ctx.save();
-  ctx.fillStyle = "rgba(30,15,5,.35)";
-  ctx.beginPath();
-  ctx.ellipse(x, y - 2, 30, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  if (shadow) {
+    // soft contact shadow
+    ctx.save();
+    ctx.fillStyle = "rgba(30,15,5,.35)";
+    ctx.beginPath();
+    ctx.ellipse(x, y - 2, 30, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   ctx.drawImage(img, frame * cellW, ROWS[look][facing] * cellH, cellW, cellH, x - w / 2, y - h + 3, w, h);
+}
+
+/** Seated poses: row 0 at a desk (back view, typing), row 1 reading a book (front view); 2 frames each. */
+export const sitSrc = (look: Look) => `/home/traveler-${look}-sit.webp`;
+/** Seated cells are bigger; heads were matched to the standing sprite when cutting (scripts/cut-sprites.py). */
+export const SIT = { cellW: 200, cellH: 240 };
+/** Where the hips touch the seat inside each seated cell (cell px), measured per traveler and row. */
+const HIP: Record<Look, [P, P]> = {
+  a: [[118, 208], [125, 195]],
+  b: [[118, 200], [115, 198]],
+};
+
+/** Draw a seated pose so its hips land exactly on (x, y): the seat surface in the room image. */
+export function drawSitting(ctx: CanvasRenderingContext2D, img: HTMLImageElement, look: Look, row: number, frame: number, x: number, y: number) {
+  const k = SHEET.scale;
+  const [hx, hy] = HIP[look][row];
+  ctx.drawImage(img, frame * SIT.cellW, row * SIT.cellH, SIT.cellW, SIT.cellH, x - hx * k, y - hy * k, SIT.cellW * k, SIT.cellH * k);
 }
 
 /* ---------------- geometry ---------------- */
@@ -59,8 +84,9 @@ export function inside([x, y]: P, poly: P[]) {
 }
 
 const FLOOR = layout.floor as P[];
-const R = 13; // traveler footprint radius (px)
-const RING: P[] = [[0, 0], [R, 0], [-R, 0], [0, R / 2], [0, -R / 2], [R * 0.7, R * 0.35], [-R * 0.7, R * 0.35], [R * 0.7, -R * 0.35], [-R * 0.7, -R * 0.35]];
+// traveler footprint: an ellipse as wide as the drawn boots (iso floor, so half as tall)
+const RX = 20, RY = 10;
+const RING: P[] = [[0, 0], ...Array.from({ length: 12 }, (_, i) => [Math.cos((i / 12) * Math.PI * 2) * RX, Math.sin((i / 12) * Math.PI * 2) * RY] as P)];
 
 /** Can the traveler stand here? (inside the floor, clear of every prop footprint) */
 export function free([x, y]: P) {
@@ -185,6 +211,9 @@ export function findPath(from: P, to: P): P[] | null {
   }
   return null;
 }
+
+/** What a mirror on the left wall shows: the component toward the wall flips. */
+export const MIRRORED: Record<Facing, Facing> = { ul: "dr", dr: "ul", dl: "dl", ur: "ur" };
 
 export const facingOf = (dx: number, dy: number): Facing => (dy >= 0 ? (dx >= 0 ? "dr" : "dl") : dx >= 0 ? "ur" : "ul");
 
