@@ -134,7 +134,7 @@ const STAR_LABELS: [keyof Project["star"], string][] = [
   ["result", "The loot"],
 ];
 
-function Quest({ p, onRead }: { p: Project; onRead: (slug: string) => void }) {
+export function Quest({ p, onRead }: { p: Project; onRead: (slug: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <article className={`quest ${open ? "open" : ""}`}>

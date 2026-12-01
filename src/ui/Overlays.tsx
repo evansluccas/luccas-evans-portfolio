@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import DOMPurify from "dompurify";
+import { Quest } from "./Panel";
 import { CONTACT, PROJECTS, VOYAGE, placeById, projectBySlug } from "../data/world";
 
 const ROLES = ["AI Product Manager", "AI Consultant", "Builder", "Founder"];
@@ -83,30 +84,12 @@ export function QuestLog({ mode = "voyage", visited, onClose, onTravel, onRead }
       <Modal onClose={onClose} className="log chronicles">
         <p className="kicker">The bookshelf</p>
         <h2 className="panel-title">Chronicles</h2>
-        <p className="log-lede">Case studies from the road: the situation, the move, and what it was worth.</p>
-        <ul className="log-quests books">
-          {PROJECTS.map((p, i) => (
-            <li key={p.slug} style={{ ["--i" as string]: i }}>
-              <span className="book-spine" aria-hidden />
-              <div>
-                <b>{p.title}</b>
-                <p>{p.summary}</p>
-                <div className="tags">
-                  {p.tags.map((t) => (
-                    <span key={t}>{t}</span>
-                  ))}
-                </div>
-              </div>
-              {p.chronicle ? (
-                <button className="pbtn" onClick={() => onRead(p.slug)}>
-                  Read
-                </button>
-              ) : (
-                <span className="book-soon">Summary only</span>
-              )}
-            </li>
+        <p className="log-lede">Case studies from the road: the situation, the move, and what it was worth. Open one to see it.</p>
+        <div className="chron-list">
+          {PROJECTS.map((p) => (
+            <Quest key={p.slug} p={p} onRead={onRead} />
           ))}
-        </ul>
+        </div>
       </Modal>
     );
   }
