@@ -485,8 +485,10 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 .lm-lift { transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .landmark:hover .lm-lift, .landmark:focus-visible .lm-lift { transform: translateY(-12px) scale(1.06); }
 .landmark:hover .lm-banner rect:first-of-type, .landmark:focus-visible .lm-banner rect:first-of-type { stroke-width: 3; }
-.lm-glow { animation: glowpulse 3s ease-in-out infinite; }
-@keyframes glowpulse { 50% { opacity: 0.6; } }
+.lm-glow { transform-box: fill-box; transform-origin: center; animation: glowpulse 3s ease-in-out infinite; transition: opacity 1.8s ease; }
+@keyframes glowpulse { 50% { transform: scale(0.88); } }
+.landmark.is-new .lm-glow { opacity: 0; }
+.tod-night .landmark.is-new .lm-glow { opacity: 0.75; }
 .lm-silhouette { filter: brightness(0.35) saturate(0); opacity: 0.55; }
 .lm-name { font-family: var(--f-display); font-size: 22px; font-weight: 600; fill: var(--paper); text-anchor: middle; }
 .lm-kick { font-family: var(--f-mono); font-size: 12.5px; letter-spacing: 0.08em; fill: var(--gold); text-anchor: middle; text-transform: uppercase; }
@@ -552,7 +554,7 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 .realm-sky { opacity: 0; transition: opacity 1.8s ease; }
 .sky-day { background: linear-gradient(180deg, #5f9fd6 0%, #8ec1e8 35%, #bfdcf0 60%, #e8eef0 82%, #f6efdc 100%); }
 .sky-dusk { background: linear-gradient(180deg, #0a1230 0%, #18244f 38%, #3b3d6b 58%, #a7686a 76%, #e0a067 88%, #f0c38a 100%); }
-.sky-night { background: linear-gradient(180deg, #02040c 0%, #060b1f 40%, #0c1533 68%, #16244a 88%, #1d3056 100%); }
+.sky-night { background: linear-gradient(180deg, #121d45 0%, #1d2d63 35%, #2d4280 62%, #4a64a3 84%, #6f86bd 100%); }
 .tod-day .sky-day, .tod-dusk .sky-dusk, .tod-night .sky-night { opacity: 1; }
 
 @keyframes twinkle { to { filter: brightness(0.45); } }
@@ -567,25 +569,25 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 .tod-day .realm-sun { opacity: 1; transform: none; }
 .realm-moon { transition: opacity 1.8s ease, background 1.8s ease, box-shadow 1.8s ease, width 1.8s ease, height 1.8s ease; }
 .tod-day .realm-moon { opacity: 0; }
-.tod-night .realm-moon { width: 110px; height: 110px; top: 10%; background: radial-gradient(circle at 38% 38%, #ffffff, #dfe5f5 55%, #b7c1dc); box-shadow: 0 0 60px 18px rgba(190, 205, 255, 0.35), 0 0 200px 70px rgba(150, 170, 255, 0.12); }
+.tod-night .realm-moon { width: 150px; height: 150px; top: 9%; background: radial-gradient(circle at 40% 40%, #fffdf6, #f1f0e6 55%, #d8dcec); box-shadow: 0 0 70px 26px rgba(235, 238, 255, 0.45), 0 0 240px 110px rgba(170, 190, 255, 0.22); }
 
 .realm-ridge path { transition: fill 1.8s ease, opacity 1.8s ease; }
 .tod-day .realm-ridge.far path { fill: #8fa9cc; opacity: 0.8; }
 .tod-day .realm-ridge.near path { fill: #6d88b1; opacity: 0.85; }
-.tod-night .realm-ridge.far path { fill: #141a3a; opacity: 0.9; }
-.tod-night .realm-ridge.near path { fill: #0b1027; opacity: 1; }
+.tod-night .realm-ridge.far path { fill: #3a4d8a; opacity: 0.75; }
+.tod-night .realm-ridge.near path { fill: #26366c; opacity: 0.9; }
 .realm-haze { transition: background 1.8s ease; }
 .tod-day .realm-haze { background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.35) 60%, rgba(255, 255, 255, 0.6)); }
-.tod-night .realm-haze { background: linear-gradient(180deg, transparent, rgba(30, 44, 90, 0.35) 60%, rgba(40, 56, 110, 0.5)); }
+.tod-night .realm-haze { background: linear-gradient(180deg, transparent, rgba(150, 170, 230, 0.25) 60%, rgba(180, 195, 240, 0.4)); }
 .tod-night .birds { display: none; }
 .tod-day .birds svg { stroke: #2a3b5c; }
 
 /* lighting over the scene: multiply tint, below the HUD and panels */
 .realm-tint { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: transparent; transition: background 1.8s ease; }
 .tod-dusk .realm-tint { background: rgba(255, 214, 180, 0.16); }
-.tod-night .realm-tint { background: rgba(58, 72, 140, 0.55); }
+.tod-night .realm-tint { background: rgba(150, 165, 225, 0.32); }
 .tod-night .lm-glow { opacity: 1; animation-duration: 2.2s; }
-.tod-night .style-realm .vignette, .style-realm.tod-night .vignette { background: radial-gradient(ellipse at center, transparent 50%, rgba(2, 4, 14, 0.7) 100%); }
+.style-realm.tod-night .vignette { background: radial-gradient(ellipse at center, transparent 62%, rgba(14, 22, 60, 0.35) 100%); }
 .style-realm.tod-day .vignette { background: radial-gradient(ellipse at center, transparent 65%, rgba(20, 40, 70, 0.25) 100%); }
 
 /* HUD time button */
@@ -598,3 +600,12 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 .gh-tod.tod-night .tod-ico { background: #dfe5f5; box-shadow: inset -7px -3px 0 0 #2a3560; }
 @media (max-width: 1100px) { .gh-tod em { display: none; } .gh-tod { padding: 0 6px; } }
 .camera { transition: filter 1.8s ease; }
+
+/* night: warm, friendly lights */
+.fireflies { opacity: 0; transition: opacity 1.8s ease; }
+.tod-night .fireflies { opacity: 1; }
+.firefly { fill: #ffd98a; filter: drop-shadow(0 0 6px #ffcf6a); animation: firefly 6s ease-in-out infinite; transform-box: fill-box; }
+@keyframes firefly { 0%, 100% { transform: translate(0, 0); opacity: 0.25; } 30% { opacity: 1; } 50% { transform: translate(14px, -22px); opacity: 0.9; } 75% { transform: translate(-8px, -10px); opacity: 0.4; } }
+.tod-night .lm-glow { opacity: 1; animation-duration: 2.6s; }
+.tod-night .landmark .lm-glow { fill: url(#warmNight); }
+.tod-night .realm-moon::after { content: ""; position: absolute; inset: -70px; border-radius: 50%; border: 1px solid rgba(220, 228, 255, 0.18); box-shadow: 0 0 0 40px rgba(200, 212, 255, 0.04); }

@@ -241,6 +241,30 @@ const Mist = memo(function Mist() {
   );
 });
 
+/* ---------------- fireflies (only visible at night, see .tod-night) ---------------- */
+
+const Fireflies = memo(function Fireflies() {
+  const flies = useMemo(() => {
+    const r = rng(31);
+    return REGIONS.flatMap((reg) =>
+      Array.from({ length: Math.round(reg.rx / 22) }, () => ({
+        x: reg.cx + (r() * 2 - 1) * reg.rx * 0.85,
+        y: reg.cy + (r() * 2 - 1) * reg.ry * 0.8 - 20,
+        s: 2.2 + r() * 2.4,
+        d: r() * -6,
+        t: 4 + r() * 5,
+      })),
+    );
+  }, []);
+  return (
+    <g className="fireflies" pointerEvents="none">
+      {flies.map((f, i) => (
+        <circle key={i} cx={f.x} cy={f.y} r={f.s} className="firefly" style={{ animationDelay: `${f.d}s`, animationDuration: `${f.t}s` }} />
+      ))}
+    </g>
+  );
+});
+
 /* ---------------- fog over undiscovered regions ---------------- */
 
 export function Clouds({ discovered }: { discovered: Set<RegionId> }) {
@@ -331,7 +355,7 @@ function Landmark({ place, state, n, onSelect }: { place: Place; state: State; n
     >
       <circle r="95" cy="-10" fill="transparent" />
       <g className="lm-lift">
-        {(state === "visited" || state === "current") && <circle cy="-30" r="80" fill="url(#warm)" className="lm-glow" />}
+        {state !== "fog" && <circle cy="-30" r="80" fill="url(#warm)" className="lm-glow" />}
         <ellipse cy="18" rx="66" ry="20" fill="#2b3346" />
         <ellipse cy="12" rx="66" ry="20" fill="#59627a" />
         <ellipse cy="10" rx="56" ry="15" fill="#6d7690" />
@@ -400,6 +424,11 @@ export function RealmMap({ visited, current, target, discovered, avatarX, avatar
           <stop offset="40%" stopColor="#b9c3da" stopOpacity=".85" />
           <stop offset="100%" stopColor="#9aa6c4" stopOpacity="1" />
         </linearGradient>
+        <radialGradient id="warmNight">
+          <stop offset="0%" stopColor="#ffd88a" stopOpacity=".8" />
+          <stop offset="45%" stopColor="#ffc46a" stopOpacity=".35" />
+          <stop offset="100%" stopColor="#ffc46a" stopOpacity="0" />
+        </radialGradient>
         <radialGradient id="warm">
           <stop offset="0%" stopColor="#ffcf7a" stopOpacity=".55" />
           <stop offset="100%" stopColor="#ffcf7a" stopOpacity="0" />
@@ -424,6 +453,7 @@ export function RealmMap({ visited, current, target, discovered, avatarX, avatar
       <CloudSea />
       <Banners />
       <Trails visited={visited} />
+      <Fireflies />
       <Clouds discovered={discovered} />
 
       {[...PLACES]
