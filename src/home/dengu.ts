@@ -1,11 +1,13 @@
 /**
  * Dengu, the Shiba Inu who lives in the study. He wanders the floor on his own (same walkable area and
  * pathfinding as the traveler), sits, naps, sometimes trots over to the traveler, and can be greeted.
- * Sprites: public/home/dengu.webp, cut by scripts/cut-sprites.py --dengu.
+ * Sprites: public/home/dengu.webp (8 cols x 4 rows: walk toward, walk away, sit, lie), cut by scripts/cut-sprites.py --dengu.
  */
-import { SPAWN, findPath, free, type Facing, type P } from "./scene";
+import { SPAWN, dogFree, findPath, type Facing, type P } from "./scene";
 
-export const DOG = { src: "/home/dengu.webp", cellW: 100, cellH: 84, cols: 4, foot: 3 };
+export const DOG = { src: "/home/dengu.webp", cellW: 100, cellH: 84, foot: 3 };
+/** Walk cycles have 8 frames; one frame every STRIDE px walked keeps the paws in step with the floor. */
+const WALK_FRAMES = 8, STRIDE = 8.5;
 const ROW = { walkFront: 0, walkBack: 1, sit: 2, lie: 3 };
 const SPEED = 105; // px/s, a relaxed trot
 const NEAR_TRAVELER = 58; // how close he comes when he visits
@@ -22,6 +24,8 @@ export type Dog = {
   t: number;
   /** seconds in the current mode */
   since: number;
+  /** px walked, drives the walk cycle */
+  walked: number;
   /** seconds of greeting left: hearts and a happy wag */
   greet: number;
   /** after a nap, the next stop is the traveler */
@@ -29,7 +33,7 @@ export type Dog = {
 };
 
 export function newDog(): Dog {
-  return { pos: [SPAWN[0] + 120, SPAWN[1] - 50], path: [], facing: "dl", mode: "sit", rest: 3, t: 0, since: 0, greet: 0, visit: false };
+  return { pos: [SPAWN[0] + 120, SPAWN[1] - 50], path: [], facing: "dl", mode: "sit", rest: 3, t: 0, since: 0, walked: 0, greet: 0, visit: false };
 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -38,8 +42,8 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 function wanderTarget(from: P): P | null {
   for (let i = 0; i < 30; i++) {
     const p: P = [rand(140, 1140), rand(470, 860)];
-    if (Math.hypot(p[0] - from[0], p[1] - from[1]) < 120 || !free(p)) continue;
-    const path = findPath(from, p);
+    if (Math.hypot(p[0] - from[0], p[1] - from[1]) < 120 || !dogFree(p)) continue;
+    const path = findPath(from, p, dogFree);
     if (path?.length) return p;
   }
   return null;
@@ -50,13 +54,13 @@ function besideTraveler(from: P, traveler: P): P | null {
   const side = from[0] < traveler[0] ? -1 : 1;
   for (const [dx, dy] of [[side * NEAR_TRAVELER, 12], [side * NEAR_TRAVELER, -14], [-side * NEAR_TRAVELER, 12], [0, 40]]) {
     const p: P = [traveler[0] + dx, traveler[1] + dy];
-    if (free(p)) return p;
+    if (dogFree(p)) return p;
   }
   return null;
 }
 
 function walkTo(d: Dog, target: P | null) {
-  const path = target && findPath(d.pos, target);
+  const path = target && findPath(d.pos, target, dogFree);
   if (path?.length) {
     d.path = path;
     d.mode = "walk";
@@ -79,6 +83,7 @@ export function updateDog(d: Dog, dt: number, traveler: P) {
     const dx = tx - d.pos[0], dy = ty - d.pos[1];
     const dist = Math.hypot(dx, dy), step = SPEED * dt;
     if (dist > 0.5) d.facing = facingTo(dx, dy);
+    d.walked += Math.min(dist, step);
     if (dist <= step) {
       d.pos = [tx, ty];
       d.path.shift();
@@ -129,7 +134,7 @@ export function drawDog(ctx: CanvasRenderingContext2D, img: HTMLImageElement, d:
   let row: number, frame: number;
   if (d.mode === "walk") {
     row = d.facing === "dr" || d.facing === "dl" ? ROW.walkFront : ROW.walkBack;
-    frame = Math.floor(d.t * 9) % 4;
+    frame = Math.floor(d.walked / STRIDE) % WALK_FRAMES;
   } else if (d.mode === "sit") {
     row = ROW.sit;
     // a slow wag, faster while greeted

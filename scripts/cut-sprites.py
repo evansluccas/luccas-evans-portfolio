@@ -78,6 +78,69 @@ for n in (() if "--dengu" in sys.argv else ("a", "b")):
     cut(n, src=f"traveler-{n}-sit-sheet.png", rows=2, cols=2, out_name=f"traveler-{n}-sit",
         target_h={"a": 211, "b": 186}[n], cell=(200, 240))
 
-# Dengu, the Shiba Inu: 4 rows (walk toward the lower right, walk away to the upper right, sit, lie down) x 4 frames.
-# Left-facing directions are drawn mirrored. Tallest frame 66px: about 40% of the traveler, a Shiba next to a person.
-cut("dengu", src="dengu-sheet.png", rows=4, cols=4, out_name="dengu", target_h=66, cell=(100, 84))
+
+
+def cut_dengu():
+    """Dengu's final sheet, 8 columns x 4 rows (cell 100x84):
+    row 0 walk toward the lower right (8 frames), row 1 walk away to the upper right (8 frames),
+    row 2 sit (4 frames), row 3 lie down (4 frames).
+    Walking toward the viewer comes from dengu-walk-rig.png (legs rigged by make-dengu-walk.py); walking away
+    from dengu-walk-sheet.png rows 3-4 (row 4 was drawn facing left, so it is mirrored). Sit / lie come from dengu-sheet.png. Frames are aligned on the BODY (the top
+    60% of the sprite: ears, back, tail), not on the legs, so a reaching leg never shifts the whole dog."""
+    CW, CH, COLS_OUT = 100, 84, 8
+
+    def frames_of(src, rows, cols):
+        sheet = key_green(Image.open(SRC / src))
+        W, H = sheet.size
+        out = []
+        for r in range(rows):
+            for c in range(cols):
+                cell = sheet.crop((int(c * W / cols), int(r * H / rows), int((c + 1) * W / cols), int((r + 1) * H / rows)))
+                bb = bbox_alpha(cell)
+                out.append(cell.crop(bb))
+        return out
+
+    walk = frames_of("dengu-walk-sheet.png", 4, 4)
+    # toward the viewer: the rigged cycle (make-dengu-walk.py), where all four legs swing
+    toward = frames_of("dengu-walk-rig.png", 1, 8)
+    away = walk[8:12] + [f.transpose(Image.FLIP_LEFT_RIGHT) for f in walk[12:16]]
+    old = frames_of("dengu-sheet.png", 4, 4)
+    sit, lie = old[8:12], old[12:16]
+
+    # one scale: the walk frames keep the height the old walk had (66 px for the tallest frame)
+    k = 66 / max(f.size[1] for f in toward + away)
+    k_old = 66 / max(f.size[1] for f in old)
+
+    def body_box(f):
+        a = f.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+        top = a.crop((0, 0, f.size[0], int(f.size[1] * 0.6))).getbbox()
+        return top  # (x0, y0, x1, y1) of the upper body
+
+    sheet = Image.new("RGBA", (CW * COLS_OUT, CH * 4), (0, 0, 0, 0))
+
+    def place(row, frames, scale, anchor_body):
+        resized = [f.resize((max(1, round(f.size[0] * scale)), max(1, round(f.size[1] * scale))), Image.LANCZOS) for f in frames]
+        if anchor_body:
+            # horizontal: body centre; vertical: body top, then drop the whole row so its lowest paw sits on the baseline
+            bodies = [body_box(f) for f in resized]
+            tops = [b[1] for b in bodies]
+            lowest = max(f.size[1] - t for f, t in zip(resized, tops))
+            for i, (f, b) in enumerate(zip(resized, bodies)):
+                cx = (b[0] + b[2]) / 2
+                x = i * CW + round(CW / 2 - cx)
+                y = row * CH + CH - 3 - lowest - b[1]
+                sheet.alpha_composite(f, (x, y))
+        else:
+            for i, f in enumerate(resized):
+                sheet.alpha_composite(f, (i * CW + (CW - f.size[0]) // 2, row * CH + CH - 3 - f.size[1]))
+
+    place(0, toward, k, True)
+    place(1, away, k, True)
+    place(2, sit, k_old, False)
+    place(3, lie, k_old, False)
+    sheet.save(OUT / "dengu.webp", "WEBP", lossless=True)
+    print("dengu: walk scale", round(k, 3), "sit/lie scale", round(k_old, 3))
+
+
+if "--dengu" in sys.argv:
+    cut_dengu()

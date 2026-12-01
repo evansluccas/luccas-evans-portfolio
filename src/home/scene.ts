@@ -133,22 +133,41 @@ export function occluders([x, y]: P) {
   });
 }
 
+/**
+ * Where Dengu may walk: the traveler's floor, minus the cells where furniture would hide more than a fifth of
+ * him (layout.dogHidden). That map was measured by drawing his sprites in every pose on every floor cell and
+ * counting the pixels left in view, so it matches what is on screen; a narrow pass by the fireplace (behind the desk lamp) is allowed
+ * down to 40%, or the right side of the room would be cut off for him.
+ */
+const DOG_HIDDEN = new Set((layout.dogHidden.cells as P[]).map(([gx, gy]) => gx + "," + gy));
+const HIDDEN_CELL = layout.dogHidden.cell;
+export const dogFree = (p: P) => free(p) && !DOG_HIDDEN.has(Math.floor(p[0] / HIDDEN_CELL) + "," + Math.floor(p[1] / HIDDEN_CELL));
+
 /* ---------------- pathfinding (A* on a fine grid + string pulling) ---------------- */
 
+type CanStand = (p: P) => boolean;
 const G = 12; // grid cell (px)
 const GW = Math.ceil(ROOM.w / G), GH = Math.ceil(ROOM.h / G);
-const grid: Uint8Array = (() => {
-  const g = new Uint8Array(GW * GH);
-  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) g[gy * GW + gx] = free([gx * G + G / 2, gy * G + G / 2]) ? 1 : 0;
+/** One walkability grid per rule (the traveler's, Dengu's), built on first use. */
+const grids = new Map<CanStand, Uint8Array>();
+function gridFor(can: CanStand) {
+  let g = grids.get(can);
+  if (!g) {
+    g = new Uint8Array(GW * GH);
+    for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) g[gy * GW + gx] = can([gx * G + G / 2, gy * G + G / 2]) ? 1 : 0;
+    grids.set(can, g);
+  }
   return g;
-})();
+}
 const cellOf = ([x, y]: P): P => [Math.floor(x / G), Math.floor(y / G)];
 const centerOf = ([gx, gy]: P): P => [gx * G + G / 2, gy * G + G / 2];
-const ok = (gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < GW && gy < GH && grid[gy * GW + gx] === 1;
+const okIn = (grid: Uint8Array, gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < GW && gy < GH && grid[gy * GW + gx] === 1;
 
 /** Nearest walkable point to p (searches outward on the grid). */
-export function nearestFree(p: P): P | null {
-  if (free(p)) return p;
+export function nearestFree(p: P, can: CanStand = free): P | null {
+  if (can(p)) return p;
+  const grid = gridFor(can);
+  const ok = (gx: number, gy: number) => okIn(grid, gx, gy);
   const [cx, cy] = cellOf(p);
   for (let r = 1; r < 30; r++)
     for (let dy = -r; dy <= r; dy++)
@@ -159,20 +178,22 @@ export function nearestFree(p: P): P | null {
   return null;
 }
 
-function lineFree(a: P, b: P) {
+function lineFree(a: P, b: P, can: CanStand = free) {
   const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const n = Math.ceil(d / 6);
   for (let k = 1; k <= n; k++) {
     const t = k / n;
-    if (!free([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return false;
+    if (!can([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) return false;
   }
   return true;
 }
 
-export function findPath(from: P, to: P): P[] | null {
-  const goal = nearestFree(to);
+export function findPath(from: P, to: P, can: CanStand = free): P[] | null {
+  const goal = nearestFree(to, can);
   if (!goal) return null;
-  if (lineFree(from, goal)) return [goal];
+  if (lineFree(from, goal, can)) return [goal];
+  const grid = gridFor(can);
+  const ok = (gx: number, gy: number) => okIn(grid, gx, gy);
   const s = cellOf(from), e = cellOf(goal);
   const key = (gx: number, gy: number) => gy * GW + gx;
   const gScore = new Map<number, number>([[key(...s), 0]]);
@@ -198,7 +219,7 @@ export function findPath(from: P, to: P): P[] | null {
       const path: P[] = [];
       let anchor = from;
       for (let i = 1; i < cells.length; i++) {
-        if (!lineFree(anchor, cells[i])) {
+        if (!lineFree(anchor, cells[i], can)) {
           path.push(cells[i - 1]);
           anchor = cells[i - 1];
         }

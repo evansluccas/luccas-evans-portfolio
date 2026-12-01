@@ -68,6 +68,8 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
     dog: newDog(),
     pendingDog: false, // walking over to say hi to Dengu
   });
+  // dev only: inspect / drive the scene from the console
+  if (import.meta.env.DEV) (window as unknown as { __home: typeof st.current }).__home = st.current;
   const onInteractRef = useRef(onInteract);
   onInteractRef.current = onInteract;
   /** Run an interaction: objects with a seat make the traveler sit down first. */
