@@ -929,3 +929,20 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
 }
 /* touch screens have no arrow keys */
 @media (hover: none) and (pointer: coarse) { .pick-hint { display: none; } }
+
+/* character sheet on phones: two equal slot columns that stay inside the frame */
+@media (max-width: 760px) {
+  .doll, .theme-medieval .doll { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .theme-medieval .sheet-grid { padding: 18px 24px 30px; }
+  .theme-medieval .sheet-head { padding: 28px 24px 16px; }
+  .slot { min-width: 0; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; padding: 8px 8px 8px 7px; }
+  .slot-icon { width: 32px; height: 32px; padding: 7px; }
+  .slot-item, .theme-medieval .slot-item { font-size: 12.5px; overflow-wrap: break-word; hyphens: auto; }
+  .slot-name { font-size: 8.5px; letter-spacing: 0.12em; }
+  /* same height on both sides, so the two columns line up row by row */
+  .slot { min-height: 62px; }
+  /* all seven abilities on one row */
+  .action-bar { gap: 6px; }
+  .ability-key { width: 40px; height: 40px; font-size: 19px; }
+}
+@media (max-width: 380px) { .action-bar { gap: 5px; } .ability-key { width: 37px; height: 37px; font-size: 17px; } }
