@@ -16,6 +16,8 @@ type Props = {
   onContact: () => void;
   tod: Tod;
   onCycleTod: () => void;
+  home?: boolean; // EXPERIMENT: inside the pixel home
+  onHome?: () => void;
 };
 
 const RESOURCES = [
@@ -25,7 +27,7 @@ const RESOURCES = [
   { key: "coffee", value: "1023", hint: "Cups of coffee", icon: "cup" },
 ] as const;
 
-export function GameHud({ visited, total, reduced, onLog, onRecenter, onCharacter, onContact, tod, onCycleTod }: Props) {
+export function GameHud({ visited, total, reduced, onLog, onRecenter, onCharacter, onContact, tod, onCycleTod, home, onHome }: Props) {
   const role = useTypewriter(ROLES, !reduced);
   const left = total - visited;
   return (
@@ -70,7 +72,14 @@ export function GameHud({ visited, total, reduced, onLog, onRecenter, onCharacte
         <MenuBtn label="Quests" hotkey="L" icon="quests" onClick={onLog} alert={left > 0 ? left : undefined} />
         <MenuBtn label="Contact" icon="mail" onClick={onContact} />
         <MenuBtn label="Resume" icon="bag" href={CONTACT.resume} />
-        <MenuBtn label="World" hotkey="0" icon="world" onClick={onRecenter} />
+        {home ? (
+          <MenuBtn label="World" icon="world" onClick={onRecenter} />
+        ) : (
+          <>
+            <MenuBtn label="World" hotkey="0" icon="world" onClick={onRecenter} />
+            {onHome && <MenuBtn label="Home" hotkey="H" icon="home" onClick={onHome} />}
+          </>
+        )}
       </motion.nav>
 
       <motion.div className="gh-journey" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.7 }}>
@@ -115,6 +124,7 @@ function MenuIcon({ kind }: { kind: string }) {
     quests: <path d="M7 3h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6" {...sp} />,
     mail: <path d="M4 6h16v12H4zM4 7l8 6 8-6" {...sp} />,
     bag: <path d="M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2" {...sp} />,
+    home: <path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6" {...sp} />,
     world: (
       <>
         <circle cx="12" cy="12" r="8" {...sp} />

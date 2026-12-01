@@ -46,11 +46,11 @@ export function CharacterSheet({ onClose, onTravel }: { onClose: () => void; onT
       >
         <header className="sheet-head">
           <div>
-            <p className="kicker">The Guild Hall</p>
+            <p className="kicker">The mirror</p>
             <h2 className="sheet-title">Character sheet</h2>
           </div>
           <button className="panel-close sheet-close" onClick={onClose}>
-            <span>Esc</span> Back to map
+            <span>Esc</span> Back to the room
           </button>
         </header>
 

@@ -3,8 +3,13 @@ import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } fr
 import { LORE, PLACES, REGIONS, START, VOYAGE, WORLD, placeById, type RegionId } from "./data/world";
 import { arc } from "./world/geometry";
 import { Panel } from "./ui/Panel";
-import { Intro, QuestLog, Reader, Toast } from "./ui/Overlays";
+import { Intro, QuestLog, Reader, Toast, Trophies, type LogMode } from "./ui/Overlays";
+import { MedievalHud } from "./ui/MedievalHud";
 import { CharacterSheet } from "./ui/CharacterSheet";
+// EXPERIMENT: walkable pixel-art home (branch experiment/pixel-home)
+import { HomeScene } from "./home/HomeScene";
+import { CharacterPick } from "./home/CharacterPick";
+import type { InteractId, Look } from "./home/scene";
 import { GameHud } from "./ui/GameHud";
 import { RealmBackdrop, RealmMap } from "./world/RealmMap";
 import { currentTod, nextTod, todFromHour, todOverride, type Tod } from "./timeOfDay";
@@ -13,6 +18,8 @@ import { currentTod, nextTod, todFromHour, todOverride, type Tod } from "./timeO
 const ORDER = [...VOYAGE, ...PLACES.map((p) => p.id).filter((id) => !VOYAGE.includes(id))];
 const INDEX = Object.fromEntries(ORDER.map((id, i) => [id, i + 1]));
 const STORE = "le-map-visited-v2";
+/** The islands map is kept, but only reachable with ?map in the URL. The pixel home is the main experience. */
+const LEGACY_MAP = new URLSearchParams(window.location.search).has("map");
 const START_REGION = placeById(START).region;
 
 function useViewport() {
@@ -35,7 +42,8 @@ export default function App() {
   const s0 = coverS(false);
   const sf = mobile ? s0 * 1.25 : Math.min(Math.max(s0 * 1.5, 0.55), 1.05);
 
-  const [phase, setPhase] = useState<"intro" | "map">("intro");
+  const [phase, setPhase] = useState<"intro" | "pick" | "home" | "map">("intro");
+  const [look, setLook] = useState<Look | null>(() => (localStorage.getItem("le-look") as Look | null) ?? null);
   const [current, setCurrent] = useState(START);
   const [target, setTarget] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -46,7 +54,8 @@ export default function App() {
       return new Set();
     }
   });
-  const [log, setLog] = useState(false);
+  const [log, setLog] = useState<LogMode | null>(null);
+  const [trophies, setTrophies] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
   const [narrator, setNarrator] = useState(false);
   const [complete, setComplete] = useState(false);
@@ -134,7 +143,7 @@ export default function App() {
   const travel = useCallback(
     (id: string) => {
       if (traveling.current) return;
-      setLog(false);
+      setLog(null);
       setReading(null);
       setNarrator(false);
       setSheet(false);
@@ -178,12 +187,12 @@ export default function App() {
     [current, arrive, reduced, avX, avY, camX, camY, camS, frame, bound, s0, sf],
   );
 
-  const begin = useCallback(() => {
+  const begin = useCallback((quiet = false) => {
     setPhase("map");
     setVisited((v) => new Set(v).add(START));
     const f = frame(start.x, start.y, sf, false);
     flyCam(f.x, f.y, sf, 2.2);
-    setTimeout(() => setNarrator(true), reduced ? 0 : 1900);
+    if (!quiet) setTimeout(() => setNarrator(true), reduced ? 0 : 1900);
   }, [frame, flyCam, sf, start, reduced]);
 
   // completion
@@ -197,15 +206,25 @@ export default function App() {
 
   // keyboard
   useEffect(() => {
-    if (phase !== "map") return;
+    if (phase !== "map" && phase !== "home") return;
     const k = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || (e.target as HTMLElement).tagName === "INPUT") return;
       if (sheet) return; // the character sheet handles its own keys
       if (e.key.toLowerCase() === "c") return setSheet(true);
+      if (phase === "home") {
+        // in the home, movement keys belong to the traveler; only panels/overlays are handled here
+        if (e.key === "Escape") setOpen(null);
+        else if (e.key.toLowerCase() === "l") setLog((v) => (v ? null : "voyage"));
+        return;
+      }
+      if (e.key.toLowerCase() === "h" && look) {
+        setOpen(null);
+        return setPhase("home");
+      }
       if (e.key === "Escape") {
         if (open) setOpen(null);
         setNarrator(false);
-      } else if (e.key.toLowerCase() === "l") setLog((v) => !v);
+      } else if (e.key.toLowerCase() === "l") setLog((v) => (v ? null : "voyage"));
       else if (e.key === "0") overview();
       else if (/^[1-9]$/.test(e.key)) {
         const id = ORDER[Number(e.key) - 1];
@@ -218,7 +237,7 @@ export default function App() {
     };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [phase, open, current, travel, overview, sheet]);
+  }, [phase, open, current, travel, overview, sheet, look]);
 
   // keep framing sane on resize
   useEffect(() => {
@@ -298,8 +317,53 @@ export default function App() {
 
   const openPlace = open ? placeById(open) : null;
 
+  // EXPERIMENT: from the home, travelling means stepping out onto the map first
+  const travelRef = useRef(travel);
+  travelRef.current = travel;
+  // in the home, "travelling" to a chapter simply opens it
+  const goTravel = (id: string) => {
+    if (phase === "map") return travel(id);
+    setLog(null);
+    setSheet(false);
+    setTrophies(false);
+    setOpen(id);
+  };
+  const interactHome = (id: InteractId) => {
+    if (id === "bookshelf") setLog("chronicles");
+    else if (id === "painting") setLog("voyage");
+    else if (id === "mirror") setSheet(true);
+    else if (id === "fireplace") setOpen("camp");
+    else if (id === "desk") setOpen("guild");
+    else if (id === "door") setOpen("lighthouse");
+    else if (id === "trophies") setTrophies(true);
+  };
+
+  // opening a chapter counts as reading it
+  useEffect(() => {
+    if (open && phase === "home") setVisited((v) => (v.has(open) ? v : new Set(v).add(open)));
+  }, [open, phase]);
+  const chaptersRead = VOYAGE.filter((id) => visited.has(id)).length;
+
+  // first visit to the home: a short welcome
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    if (phase !== "home" || localStorage.getItem("le-home-welcomed")) return;
+    const t = setTimeout(() => setWelcome(true), 900);
+    return () => clearTimeout(t);
+  }, [phase]);
+  const dismissWelcome = () => {
+    setWelcome(false);
+    localStorage.setItem("le-home-welcomed", "1");
+  };
+  useEffect(() => {
+    if (welcome && (open || log || sheet || trophies)) dismissWelcome();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [welcome, open, log, sheet, trophies]);
+
   return (
-    <div className={`app phase-${phase} style-realm tod-${tod} ${openPlace ? "has-panel" : ""}`}>
+    <div className={`app phase-${phase} style-realm tod-${tod} ${phase === "map" ? "" : "theme-medieval"} ${openPlace ? "has-panel" : ""}`}>
+      {phase === "map" && (
+      <>
       <RealmBackdrop camX={camX} camY={camY} />
       <div
         className="viewport"
@@ -323,6 +387,8 @@ export default function App() {
         </motion.div>
       </div>
       <div className="realm-tint" aria-hidden />
+      </>
+      )}
       <div className="grain" aria-hidden />
       <div className="vignette" aria-hidden />
 
@@ -331,21 +397,60 @@ export default function App() {
           <Intro
             key="intro"
             reduced={reduced}
-            onStart={begin}
+            onStart={() => (LEGACY_MAP ? begin() : setPhase(look ? "home" : "pick"))}
             onLog={() => {
-              begin();
-              setLog(true);
+              setPhase(look ? "home" : "pick");
+              setLog("voyage");
             }}
           />
         )}
       </AnimatePresence>
 
+      <AnimatePresence>
+        {phase === "pick" && (
+          <CharacterPick
+            key="pick"
+            onPick={(l) => {
+              setLook(l);
+              localStorage.setItem("le-look", l);
+              setPhase("home");
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {phase === "home" && look && (
+        <HomeScene look={look} tod={tod} paused={!!(openPlace || log || sheet || reading || trophies)} onInteract={interactHome} />
+      )}
+
+      {phase === "home" && (
+        <MedievalHud
+          read={chaptersRead}
+          total={VOYAGE.length}
+          reduced={reduced}
+          tod={tod}
+          onCycleTod={() => {
+            todManual.current = true;
+            setTod(nextTod);
+          }}
+          onHero={() => setSheet(true)}
+          onVoyage={() => setLog("voyage")}
+          onChronicles={() => setLog("chronicles")}
+          onTrophies={() => setTrophies(true)}
+          onContact={() => setOpen("lighthouse")}
+        />
+      )}
+
       {phase === "map" && (
           <GameHud
+            onHome={() => {
+              setOpen(null);
+              setPhase("home");
+            }}
             visited={visited.size}
             total={PLACES.length}
             reduced={reduced}
-            onLog={() => setLog(true)}
+            onLog={() => setLog("voyage")}
             onRecenter={overview}
             onCharacter={() => setSheet(true)}
             onContact={() => travel("lighthouse")}
@@ -358,6 +463,29 @@ export default function App() {
       )}
 
       <AnimatePresence>
+        {welcome && !openPlace && (
+          <Toast key="welcome">
+            <p className="narr-kicker">Welcome, traveler</p>
+            <p>
+              This is my study. Every object here holds a part of my story: <b>walk up to one and press E</b>, or just click it.
+              The map on the wall is a good place to start.
+            </p>
+            <div className="narr-actions">
+              <button
+                className="start small"
+                onClick={() => {
+                  dismissWelcome();
+                  setLog("voyage");
+                }}
+              >
+                Show me the voyage
+              </button>
+              <button className="ghost" onClick={dismissWelcome}>
+                I'll explore
+              </button>
+            </div>
+          </Toast>
+        )}
         {narrator && !openPlace && (
           <Toast key="narrator">
             <p className="narr-kicker">Terra Brasilis · {LORE.brasilis.when.split("·")[1]}</p>
@@ -404,7 +532,7 @@ export default function App() {
             key="panel"
             place={openPlace}
             onClose={() => setOpen(null)}
-            onTravel={travel}
+            onTravel={goTravel}
             onRead={setReading}
             visitedCount={visited.size}
           />
@@ -412,9 +540,10 @@ export default function App() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {log && <QuestLog key="log" visited={visited} onClose={() => setLog(false)} onTravel={travel} onRead={setReading} />}
+        {log && <QuestLog key={"log-" + log} mode={log} visited={visited} onClose={() => setLog(null)} onTravel={goTravel} onRead={setReading} />}
+        {trophies && <Trophies key="trophies" onClose={() => setTrophies(false)} onTravel={goTravel} />}
         {reading && <Reader key="reader" slug={reading} onClose={() => setReading(null)} />}
-        {sheet && <CharacterSheet key="sheet" onClose={() => setSheet(false)} onTravel={travel} />}
+        {sheet && <CharacterSheet key="sheet" onClose={() => setSheet(false)} onTravel={goTravel} />}
       </AnimatePresence>
     </div>
   );

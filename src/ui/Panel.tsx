@@ -33,8 +33,8 @@ export function Panel({ place, onClose, onTravel, onRead }: Props) {
       transition={{ type: "spring", stiffness: 220, damping: 30 }}
       aria-label={place.name}
     >
-      <button className="panel-close" onClick={onClose} aria-label="Close and return to the map">
-        <span>Esc</span> Back to map
+      <button className="panel-close" onClick={onClose} aria-label="Close">
+        <span>Esc</span> Close
       </button>
       <motion.div className="panel-scroll" variants={stagger} initial="hidden" animate="show" key={place.id}>
         <motion.p variants={rise} className="kicker">{place.kicker}</motion.p>

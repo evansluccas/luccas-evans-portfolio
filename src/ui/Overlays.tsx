@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import DOMPurify from "dompurify";
-import { CONTACT, PLACES, PROJECTS, VOYAGE, placeById, projectBySlug } from "../data/world";
+import { CONTACT, PROJECTS, VOYAGE, placeById, projectBySlug } from "../data/world";
 
 const ROLES = ["AI Product Manager", "AI Consultant", "Builder", "Founder"];
 
@@ -57,79 +57,111 @@ export function Intro({ onStart, onLog, reduced }: { onStart: () => void; onLog:
           I turn AI into products that move revenue.
         </motion.p>
         <motion.p className="intro-sub" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}>
-          8 years building products across insurtech, edtech and healthtech, from my own VC-backed startup to AI agents and growth programs for companies in Brazil, Europe and the US. Today I help teams find where AI fits, and ship it. This is the map of how I got here.
+          8 years building products across insurtech, edtech and healthtech, from my own VC-backed startup to AI agents and growth programs for companies in Brazil, Europe and the US. Today I help teams find where AI fits, and ship it. Come in: my study holds the whole story.
         </motion.p>
         <motion.div className="intro-actions" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6 }}>
           <button className="start" onClick={onStart} autoFocus>
             <span className="start-key">↵</span> Begin the journey
           </button>
-          <button className="ghost" onClick={onLog}>In a hurry? Open the quest log</button>
+          <button className="ghost" onClick={onLog}>In a hurry? See the voyage</button>
           <a className="ghost" href={CONTACT.resume} download>Resume (PDF)</a>
         </motion.div>
       </motion.div>
       <motion.p className="intro-hint" initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ delay: 2.4 }}>
-        {PLACES.length} places · {PROJECTS.length} quests · 3 continents
+        {VOYAGE.length} chapters · {PROJECTS.length} chronicles · 3 continents
       </motion.p>
     </motion.div>
   );
 }
 
-export function QuestLog({ visited, onClose, onTravel, onRead }: { visited: Set<string>; onClose: () => void; onTravel: (id: string) => void; onRead: (slug: string) => void }) {
-  const others = PLACES.filter((p) => !VOYAGE.includes(p.id));
-  return (
-    <Modal onClose={onClose} className="log">
-      <p className="kicker">Quest log</p>
-      <h2 className="panel-title">The whole story, at a glance</h2>
-      <div className="log-cols">
-        <section>
-          <h3 className="sec">The voyage</h3>
-          <ol className="log-list">
-            {VOYAGE.map((id) => {
-              const p = placeById(id);
-              return (
-                <li key={id} className={visited.has(id) ? "done" : ""}>
-                  <button onClick={() => onTravel(id)}>
-                    <span className="yr">{p.year ?? "Now"}</span>
-                    <span>
-                      <b>{p.company ?? p.name}</b>
-                      <small>{p.role ?? p.kicker}</small>
-                    </span>
-                    <span className="go">{visited.has(id) ? "✓" : "→"}</span>
-                  </button>
-                </li>
-              );
-            })}
-            {others.map((p) => (
-              <li key={p.id} className={visited.has(p.id) ? "done" : ""}>
-                <button onClick={() => onTravel(p.id)}>
-                  <span className="yr">✦</span>
-                  <span>
-                    <b>{p.name}</b>
-                    <small>{p.kicker}</small>
-                  </span>
-                  <span className="go">{visited.has(p.id) ? "✓" : "→"}</span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <section>
-          <h3 className="sec">Quests</h3>
-          <ul className="log-quests">
-            {PROJECTS.map((p) => (
-              <li key={p.slug}>
+export type LogMode = "voyage" | "chronicles";
+
+/** The Voyage (career chapters) or the Chronicles (case studies), opened from the room. */
+export function QuestLog({ mode = "voyage", visited, onClose, onTravel, onRead }: { mode?: LogMode; visited: Set<string>; onClose: () => void; onTravel: (id: string) => void; onRead: (slug: string) => void }) {
+  if (mode === "chronicles") {
+    return (
+      <Modal onClose={onClose} className="log chronicles">
+        <p className="kicker">The bookshelf</p>
+        <h2 className="panel-title">Chronicles</h2>
+        <p className="log-lede">Case studies from the road: the situation, the move, and what it was worth.</p>
+        <ul className="log-quests books">
+          {PROJECTS.map((p, i) => (
+            <li key={p.slug} style={{ ["--i" as string]: i }}>
+              <span className="book-spine" aria-hidden />
+              <div>
                 <b>{p.title}</b>
                 <p>{p.summary}</p>
-                {p.chronicle && (
-                  <button className="link" onClick={() => onRead(p.slug)}>
-                    Read the chronicle →
-                  </button>
-                )}
-              </li>
+                <div className="tags">
+                  {p.tags.map((t) => (
+                    <span key={t}>{t}</span>
+                  ))}
+                </div>
+              </div>
+              {p.chronicle ? (
+                <button className="pbtn" onClick={() => onRead(p.slug)}>
+                  Read
+                </button>
+              ) : (
+                <span className="book-soon">Summary only</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Modal>
+    );
+  }
+  return (
+    <Modal onClose={onClose} className="log voyage">
+      <p className="kicker">The map on the wall</p>
+      <h2 className="panel-title">The Voyage</h2>
+      <p className="log-lede">Every chapter of the journey so far. Open one to read it.</p>
+      <ol className="log-list">
+        {VOYAGE.map((id) => {
+          const p = placeById(id);
+          return (
+            <li key={id} className={visited.has(id) ? "done" : ""}>
+              <button onClick={() => onTravel(id)}>
+                <span className="yr">{p.year ?? "Now"}</span>
+                <span>
+                  <b>{p.company ?? p.name}</b>
+                  <small>
+                    {p.role ?? p.kicker}
+                    {p.city ? ` · ${p.city}` : ""}
+                  </small>
+                </span>
+                <span className="go">{visited.has(id) ? "✓" : "→"}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </Modal>
+  );
+}
+
+/** The trophy shelf: every achievement, chapter by chapter. */
+export function Trophies({ onClose, onTravel }: { onClose: () => void; onTravel: (id: string) => void }) {
+  const chapters = VOYAGE.map(placeById).filter((p) => p.loot?.length);
+  return (
+    <Modal onClose={onClose} className="log trophies">
+      <p className="kicker">The trophy shelf</p>
+      <h2 className="panel-title">Trophies</h2>
+      <p className="log-lede">What each chapter was worth, in numbers.</p>
+      {chapters.map((p) => (
+        <section key={p.id} className="trophy-row">
+          <button className="trophy-head" onClick={() => onTravel(p.id)}>
+            <span className="yr">{p.year}</span> <b>{p.company}</b> <small>{p.role}</small> <span className="go">→</span>
+          </button>
+          <div className="loot">
+            {p.loot!.map((l) => (
+              <div key={l.value + l.label} className="loot-card">
+                <b>{l.value}</b>
+                <span>{l.label}</span>
+              </div>
             ))}
-          </ul>
+          </div>
         </section>
-      </div>
+      ))}
     </Modal>
   );
 }
