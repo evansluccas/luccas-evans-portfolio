@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { LORE, PLACES, REGIONS, START, VOYAGE, WORLD, placeById, type RegionId } from "./data/world";
 import { arc } from "./world/geometry";
@@ -11,8 +11,10 @@ import { CharacterSheet } from "./ui/CharacterSheet";
 import { HomeScene } from "./home/HomeScene";
 import { CharacterPick } from "./home/CharacterPick";
 import type { InteractId, Look } from "./home/scene";
-import { GameHud } from "./ui/GameHud";
-import { RealmBackdrop, RealmMap } from "./world/RealmMap";
+// the old islands map (only reachable with ?map) is loaded on demand, so the study doesn't download it
+const GameHud = lazy(() => import("./ui/GameHud").then((m) => ({ default: m.GameHud })));
+const RealmMap = lazy(() => import("./world/RealmMap").then((m) => ({ default: m.RealmMap })));
+const RealmBackdrop = lazy(() => import("./world/RealmMap").then((m) => ({ default: m.RealmBackdrop })));
 import { currentTod, nextTod, todFromHour, todOverride, type Tod } from "./timeOfDay";
 
 
@@ -396,7 +398,7 @@ export default function App() {
   return (
     <div className={`app phase-${phase} style-realm tod-${tod} ${phase === "map" ? "" : "theme-medieval"} ${openPlace ? "has-panel" : ""}`}>
       {phase === "map" && (
-      <>
+      <Suspense fallback={null}>
       <RealmBackdrop camX={camX} camY={camY} />
       <div
         className="viewport"
@@ -420,7 +422,7 @@ export default function App() {
         </motion.div>
       </div>
       <div className="realm-tint" aria-hidden />
-      </>
+      </Suspense>
       )}
       <div className="grain" aria-hidden />
       <div className="vignette" aria-hidden />
@@ -496,6 +498,7 @@ export default function App() {
         />}
 
       {phase === "map" && (
+        <Suspense fallback={null}>
           <GameHud
             onHome={() => {
               setOpen(null);
@@ -514,6 +517,7 @@ export default function App() {
               setTod(nextTod);
             }}
           />
+        </Suspense>
       )}
 
       <AnimatePresence>
