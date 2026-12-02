@@ -11,6 +11,7 @@ import {
   drawSitting, occluders, sheetSrc, sitSrc, type Facing, type InteractId, type Look, type P,
 } from "./scene";
 import { DOG, dogHit, drawDog, greetDog, newDog, updateDog } from "./dengu";
+import { HEARTH, createSparks, drawHearth } from "./hearth";
 
 type Props = {
   look: Look;
@@ -112,11 +113,15 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
   useEffect(() => {
     let raf = 0, alive = true;
     const ctx = canvas.current!.getContext("2d")!;
-    Promise.all([loadImg(ROOM.src), loadImg(sheetSrc(look)), loadImg(sitSrc(look)), loadImg(DOG.src)]).then(([room, sheet, sitSheet, dogImg]) => {
+    Promise.all([
+      loadImg(ROOM.src), loadImg(sheetSrc(look)), loadImg(sitSrc(look)), loadImg(DOG.src),
+      loadImg(HEARTH.fire), loadImg(HEARTH.base), loadImg(HEARTH.front),
+    ]).then(([room, sheet, sitSheet, dogImg, fire, fireBase, fireFront]) => {
       if (!alive) return;
       setReady(true);
       const motes = Array.from({ length: 26 }, (_, i) => ({ x: 600 + ((i * 97) % 380), y: 200 + ((i * 53) % 420), s: 0.4 + (i % 5) * 0.25, p: i }));
       let last = performance.now();
+      const sparks = createSparks();
 
       const loop = (t: number) => {
         const dt = Math.min(0.12, (t - last) / 1000); // keep real-time speed even on slow frames
@@ -248,6 +253,8 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
         // ---- draw ----
         ctx.clearRect(0, 0, ROOM.w, ROOM.h);
         ctx.drawImage(room, 0, 0);
+        // the fireplace burns: animated flames over the painted ones (behind everything else in the room)
+        drawHearth(ctx, { fire, base: fireBase, front: fireFront }, t, dt, sparks);
 
         // dust motes in the window light
         if (tod !== "night") {
