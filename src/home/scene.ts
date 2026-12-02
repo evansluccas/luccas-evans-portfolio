@@ -136,8 +136,10 @@ export function occluders([x, y]: P) {
 /**
  * Floor cells where furniture would swallow a walker, measured by drawing the sprites in every pose on every
  * 12px floor cell and checking what is left in view (so the maps match what is on screen). The traveler
- * avoids spots where furniture would cover them above the waist (less than 70% of their height in view: pressed
- * against the back of the desk, only a head would stick out); Dengu, much shorter, avoids spots where more than a fifth of him is hidden, with a narrow pass by
+ * avoids spots where furniture covers them from the feet up past the waist (less than 70% of their height in
+ * view: pressed against the back of the desk, only a head would stick out); thin things on a tabletop (the desk
+ * lamp) don't count, since they don't cover from the floor up. Lone blocked cells are released so walking never
+ * snags on a single pixel; Dengu, much shorter, avoids spots where more than a fifth of him is hidden, with a narrow pass by
  * the fireplace (behind the desk lamp) allowed down to 40%, or the right side of the room would be cut off.
  */
 const hiddenSet = (h: { cell: number; cells: number[][] }) => {

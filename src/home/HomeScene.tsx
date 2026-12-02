@@ -172,8 +172,19 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
           s.pendingDog = false;
           const len = Math.hypot(kx, ky);
           const vx = (kx / len) * SPEED * dt, vy = (ky / len) * SPEED * dt;
-          const tries: P[] = [[s.pos[0] + vx, s.pos[1] + vy], [s.pos[0] + vx, s.pos[1]], [s.pos[0], s.pos[1] + vy]];
-          const next = tries.find(walkFree);
+          // blocked straight ahead? slide along the obstacle: try the step turned 30° and 60° either way (diagonal
+          // edges like the floor's rim or the crates), then each axis alone, so walking never snags on a slanted edge
+          const turn = (a: number, k: number): P => {
+            const c = Math.cos(a), sn = Math.sin(a);
+            return [s.pos[0] + (vx * c - vy * sn) * k, s.pos[1] + (vx * sn + vy * c) * k];
+          };
+          const R = Math.PI / 6;
+          const tries: P[] = [
+            [s.pos[0] + vx, s.pos[1] + vy],
+            turn(R, 0.9), turn(-R, 0.9), turn(2 * R, 0.6), turn(-2 * R, 0.6),
+            [s.pos[0] + vx, s.pos[1]], [s.pos[0], s.pos[1] + vy],
+          ];
+          const next = tries.find((q) => (q[0] !== s.pos[0] || q[1] !== s.pos[1]) && walkFree(q));
           if (next) {
             s.facing = facingOf(next[0] - s.pos[0], next[1] - s.pos[1]);
             s.pos = next;
