@@ -13,6 +13,31 @@ export const HEARTH = {
   fps: 10,
 };
 
+/**
+ * The five candle flames, animated the same way (scripts/make-candles.py): one row per candle in candles.webp,
+ * FRAMES opaque frames of its box (the wall with the flame on it), each candle at its own pace.
+ */
+export const CANDLES = {
+  src: "/home/candles.webp",
+  frames: 12,
+  fps: 8,
+  boxes: [
+    { x: 896, y: 254, w: 18, h: 26, row: 0 }, // mantelpiece, tall
+    { x: 919, y: 293, w: 15, h: 19, row: 26 }, // mantelpiece, short
+    { x: 1009, y: 333, w: 15, h: 18, row: 45 }, // mantelpiece, right
+    { x: 829, y: 421, w: 15, h: 17, row: 63 }, // side table
+    { x: 297, y: 641, w: 16, h: 25, row: 80 }, // chest
+  ],
+};
+
+export function drawCandles(ctx: CanvasRenderingContext2D, img: HTMLImageElement, t: number) {
+  const beat = Math.floor((t / 1000) * CANDLES.fps);
+  CANDLES.boxes.forEach((b, i) => {
+    const f = (beat + i * 5) % CANDLES.frames; // out of step with each other
+    ctx.drawImage(img, f * b.w, b.row, b.w, b.h, b.x, b.y, b.w, b.h);
+  });
+}
+
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number };
 
 export function createSparks() {
