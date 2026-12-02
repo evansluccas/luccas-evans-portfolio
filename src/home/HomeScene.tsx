@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import type { Tod } from "../timeOfDay";
 import { PixelIcon } from "../ui/PixelIcon";
 import {
-  BEAM, INTERACTABLES, LIGHTS, MIRROR, MIRRORED, ROOM, SEATS, SEAT_OF, SPAWN, SHEET, WINDOW, drawTraveler, facingOf, findPath, free, inside, nearOf,
+  BEAM, INTERACTABLES, LIGHTS, MIRROR, MIRRORED, ROOM, SEATS, SEAT_OF, SPAWN, SHEET, WINDOW, drawTraveler, facingOf, findPath, inside, nearOf, walkFree,
   drawSitting, occluders, sheetSrc, sitSrc, type Facing, type InteractId, type Look, type P,
 } from "./scene";
 import { DOG, dogHit, drawDog, greetDog, newDog, updateDog } from "./dengu";
@@ -173,7 +173,7 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
           const len = Math.hypot(kx, ky);
           const vx = (kx / len) * SPEED * dt, vy = (ky / len) * SPEED * dt;
           const tries: P[] = [[s.pos[0] + vx, s.pos[1] + vy], [s.pos[0] + vx, s.pos[1]], [s.pos[0], s.pos[1] + vy]];
-          const next = tries.find(free);
+          const next = tries.find(walkFree);
           if (next) {
             s.facing = facingOf(next[0] - s.pos[0], next[1] - s.pos[1]);
             s.pos = next;
@@ -376,7 +376,7 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
     const d = s.dog;
     if (Math.hypot(d.pos[0] - s.pos[0], d.pos[1] - s.pos[1]) < 90) return sayHi();
     const side = s.pos[0] < d.pos[0] ? -1 : 1;
-    const spot = ([[side * 50, 10], [-side * 50, 10], [0, 36]] as P[]).map(([dx, dy]) => [d.pos[0] + dx, d.pos[1] + dy] as P).find(free);
+    const spot = ([[side * 50, 10], [-side * 50, 10], [0, 36]] as P[]).map(([dx, dy]) => [d.pos[0] + dx, d.pos[1] + dy] as P).find(walkFree);
     if (!spot) return;
     goTo(spot);
     if (s.path.length) s.pendingDog = true;

@@ -134,14 +134,22 @@ export function occluders([x, y]: P) {
 }
 
 /**
- * Where Dengu may walk: the traveler's floor, minus the cells where furniture would hide more than a fifth of
- * him (layout.dogHidden). That map was measured by drawing his sprites in every pose on every floor cell and
- * counting the pixels left in view, so it matches what is on screen; a narrow pass by the fireplace (behind the desk lamp) is allowed
- * down to 40%, or the right side of the room would be cut off for him.
+ * Floor cells where furniture would swallow a walker, measured by drawing the sprites in every pose on every
+ * 12px floor cell and checking what is left in view (so the maps match what is on screen). The traveler
+ * avoids spots where furniture would cover them above the waist (less than 70% of their height in view: pressed
+ * against the back of the desk, only a head would stick out); Dengu, much shorter, avoids spots where more than a fifth of him is hidden, with a narrow pass by
+ * the fireplace (behind the desk lamp) allowed down to 40%, or the right side of the room would be cut off.
  */
-const DOG_HIDDEN = new Set((layout.dogHidden.cells as P[]).map(([gx, gy]) => gx + "," + gy));
-const HIDDEN_CELL = layout.dogHidden.cell;
-export const dogFree = (p: P) => free(p) && !DOG_HIDDEN.has(Math.floor(p[0] / HIDDEN_CELL) + "," + Math.floor(p[1] / HIDDEN_CELL));
+const hiddenSet = (h: { cell: number; cells: number[][] }) => {
+  const set = new Set(h.cells.map(([gx, gy]) => gx + "," + gy));
+  return (p: P) => set.has(Math.floor(p[0] / h.cell) + "," + Math.floor(p[1] / h.cell));
+};
+const travelerHidden = hiddenSet(layout.travelerHidden);
+const dogHidden = hiddenSet(layout.dogHidden);
+/** Where the traveler may stand: clear floor, out of the spots where furniture would hide most of them. */
+export const walkFree = (p: P) => free(p) && !travelerHidden(p);
+/** Where Dengu may walk. */
+export const dogFree = (p: P) => free(p) && !dogHidden(p);
 
 /* ---------------- pathfinding (A* on a fine grid + string pulling) ---------------- */
 
@@ -164,7 +172,7 @@ const centerOf = ([gx, gy]: P): P => [gx * G + G / 2, gy * G + G / 2];
 const okIn = (grid: Uint8Array, gx: number, gy: number) => gx >= 0 && gy >= 0 && gx < GW && gy < GH && grid[gy * GW + gx] === 1;
 
 /** Nearest walkable point to p (searches outward on the grid). */
-export function nearestFree(p: P, can: CanStand = free): P | null {
+export function nearestFree(p: P, can: CanStand = walkFree): P | null {
   if (can(p)) return p;
   const grid = gridFor(can);
   const ok = (gx: number, gy: number) => okIn(grid, gx, gy);
@@ -178,7 +186,7 @@ export function nearestFree(p: P, can: CanStand = free): P | null {
   return null;
 }
 
-function lineFree(a: P, b: P, can: CanStand = free) {
+function lineFree(a: P, b: P, can: CanStand = walkFree) {
   const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const n = Math.ceil(d / 6);
   for (let k = 1; k <= n; k++) {
@@ -188,7 +196,7 @@ function lineFree(a: P, b: P, can: CanStand = free) {
   return true;
 }
 
-export function findPath(from: P, to: P, can: CanStand = free): P[] | null {
+export function findPath(from: P, to: P, can: CanStand = walkFree): P[] | null {
   const goal = nearestFree(to, can);
   if (!goal) return null;
   if (lineFree(from, goal, can)) return [goal];
