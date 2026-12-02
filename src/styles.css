@@ -612,6 +612,9 @@ kbd { font-family: var(--f-mono); font-size: 10px; padding: 1px 5px; border-radi
    MEDIEVAL PIXEL THEME — the pixel home is the main experience.
    Everything below is scoped to .theme-medieval (not active on the legacy ?map view).
    ========================================================= */
+/* Pixelify Sans ships ligatures (fi, fl, ff, ffi, ffl, st) whose merged pixel glyphs read as other
+   letters: "fits" looked like "Ats". Spell every letter out. */
+.theme-medieval, .theme-medieval * { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0, "dlig" 0; }
 .theme-medieval {
   --f-display: "Pixelify Sans", "Courier New", monospace;
   --f-body: "Alegreya", Georgia, serif;

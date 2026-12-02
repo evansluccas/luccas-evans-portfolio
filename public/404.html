@@ -12,7 +12,7 @@
     <style>
       /* a stand-alone page in the study's look: dark wood, parchment card, pixel frame */
       :root { --ink: #2b1a0e; --wood: #6b4226; --wood-d: #2e1b0d; --gold: #e0a93f; --paper: #ecd9ae; --red: #b23a2a; }
-      * { box-sizing: border-box; }
+      * { box-sizing: border-box; font-variant-ligatures: none; } /* Pixelify's fi/fl ligatures read as other letters */
       html, body { height: 100%; margin: 0; }
       body {
         display: grid; place-items: center; padding: 24px; color: var(--ink);
