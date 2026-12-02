@@ -64,7 +64,8 @@ def cut(name: str, src: str | None = None, rows: int = ROWS, cols: int = COLS, o
         y = r * CELL_H + CELL_H - PAD // 2 - f.size[1]
         out.alpha_composite(f, (x, y))
     OUT.mkdir(parents=True, exist_ok=True)
-    out.save(OUT / f"{out_name or 'traveler-' + name}.webp", "WEBP", lossless=True)
+    # lossy at q95 with lossless alpha: indistinguishable on these sprites, about a third of the size
+    out.save(OUT / f"{out_name or 'traveler-' + name}.webp", "WEBP", quality=95, method=6, alpha_quality=100, exact=True)
     print(name, "frames:", [f.size for f in frames][:3], "scale", round(k, 3))
 
 

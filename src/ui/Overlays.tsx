@@ -4,7 +4,7 @@ import DOMPurify from "dompurify";
 import { Quest } from "./Panel";
 import { CONTACT, PROJECTS, VOYAGE, placeById, projectBySlug } from "../data/world";
 
-const ROLES = ["AI Product Manager", "AI Consultant", "Builder", "Founder"];
+const ROLES = ["AI Product Manager", "Builder", "Founder"];
 
 export function useTypewriter(words: string[], enabled = true) {
   const [text, setText] = useState(enabled ? "" : words[0]);

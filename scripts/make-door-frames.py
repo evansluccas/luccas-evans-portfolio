@@ -101,7 +101,7 @@ def main() -> None:
         cell = np.concatenate([np.clip(rgb, 0, 255), (m * 255)[..., None]], -1).astype(np.uint8)
         r, c = divmod(i, COLS)
         sheet[r * H : (r + 1) * H, c * W : (c + 1) * W] = cell
-    Image.fromarray(sheet).save(OUT / "door-frames.webp", "WEBP", quality=90, method=6)
+    Image.fromarray(sheet).save(OUT / "door-frames.webp", "WEBP", quality=80, method=6, alpha_quality=100, exact=True)
     room = np.concatenate([inside, (mask * 255)[..., None]], -1).astype(np.uint8)
     Image.fromarray(room).save(OUT / "door-inside.webp", "WEBP", quality=92, method=6)
 

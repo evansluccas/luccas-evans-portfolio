@@ -4,7 +4,7 @@ import { CONTACT } from "../data/world";
 import { useTypewriter } from "./Overlays";
 import { TOD_LABEL, type Tod } from "../timeOfDay";
 
-const ROLES = ["AI Product Manager", "AI Consultant", "Builder", "Founder"];
+const ROLES = ["AI Product Manager", "Builder", "Founder"];
 
 type Props = {
   visited: number;

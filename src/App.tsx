@@ -57,6 +57,24 @@ export default function App() {
     }
   });
   const [log, setLog] = useState<LogMode | null>(null);
+
+  // while the intro is being read, fetch what the next screens need, so the door scene and the room open
+  // without a dark pause on slower (mobile, in-app) connections
+  useEffect(() => {
+    if (LEGACY_MAP) return;
+    const t = window.setTimeout(() => {
+      [
+        "/home/door.webp", "/home/door-inside.webp", "/home/door-frames.webp", "/home/door-light.webp",
+        "/home/room.webp", "/home/traveler-a.webp", "/home/traveler-b.webp",
+        "/home/fire.webp", "/home/fire-base.webp", "/home/fire-front.webp", "/home/candles.webp", "/home/dengu.webp",
+      ].forEach((src) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = src;
+      });
+    }, 400);
+    return () => clearTimeout(t);
+  }, []);
   const [trophies, setTrophies] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
   const [narrator, setNarrator] = useState(false);

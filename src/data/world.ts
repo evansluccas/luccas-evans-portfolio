@@ -187,7 +187,7 @@ export const PLACES: Place[] = [
     intro: "Find the constraint. Test it. Ship the fix.",
     body: "Running acquisition and retention experiments with the website and front-end teams, to move business metrics, not just funnel metrics.",
     loot: [
-      { value: "$2M", label: "incremental bound premium in six months from an email-free flow" },
+      { value: "$2M", label: "incremental bound premium per quarter from an email-free flow" },
       { value: "40% → 85%", label: "application started-to-submitted, LTV:CAC up 15%" },
       { value: "$1.5M", label: "premium from \u201cBook a Call\u201d, shipped in under two weeks with no-code" },
       { value: "70%", label: "win rate across 15+ experiments in two quarters" },
@@ -249,7 +249,7 @@ export const OFFERS = [
   },
   {
     title: "Grow it",
-    text: "Experimentation programs that tie product changes to revenue, the same playbook behind $2M in incremental premium at Embroker.",
+    text: "Experimentation programs that tie product changes to revenue, the same playbook behind $2M a quarter in incremental premium at Embroker.",
   },
 ];
 

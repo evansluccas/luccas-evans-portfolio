@@ -5,7 +5,7 @@ import { TOD_LABEL, type Tod } from "../timeOfDay";
 import { useTypewriter } from "./Overlays";
 import { PixelIcon } from "./PixelIcon";
 
-const ROLES = ["AI Product Manager", "AI Consultant", "Builder", "Founder"];
+const ROLES = ["AI Product Manager", "Builder", "Founder"];
 
 const RESOURCES = [
   { icon: "coin", value: "$3M+", hint: "Revenue directly generated" },
