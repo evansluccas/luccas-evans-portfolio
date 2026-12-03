@@ -189,10 +189,8 @@ export const PLACES: Place[] = [
     loot: [
       { value: "$2M", label: "incremental bound premium per quarter from an email-free flow" },
       { value: "40% → 85%", label: "application started-to-submitted, LTV:CAC up 15%" },
-      { value: "$1.5M", label: "premium from \u201cBook a Call\u201d, shipped in under two weeks with no-code" },
       { value: "70%", label: "win rate across 15+ experiments in two quarters" },
       { value: "+12%", label: "activation from a guided onboarding tour" },
-      { value: "3×", label: "faster error detection in the data platform" },
     ],
     projects: ["email-field-a-b-test", "re-imagining-the-quote-to-bind-experience", "implement-mfa-due-to-legal-compliance"],
     memories: [6],

@@ -37,12 +37,14 @@ export function Panel({ place, onClose, onTravel, onRead }: Props) {
         <span>Esc</span> Close
       </button>
       <motion.div className="panel-scroll" variants={stagger} initial="hidden" animate="show" key={place.id}>
-        <motion.p variants={rise} className="kicker">{place.kicker}</motion.p>
+        <motion.p variants={rise} className="kicker">
+          {place.kicker}
+          {place.current && <em className="now-tag">Current chapter</em>}
+        </motion.p>
         <motion.h2 variants={rise} className="panel-title">{place.name}</motion.h2>
         {place.company && (
           <motion.p variants={rise} className="role-line">
             <span>{place.role}</span> <i>at</i> <b>{place.company}</b>
-            {place.current && <em className="now-tag">Current chapter</em>}
           </motion.p>
         )}
         {(place.city || place.org) && (
