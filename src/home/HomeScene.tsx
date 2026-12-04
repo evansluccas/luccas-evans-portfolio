@@ -5,6 +5,9 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import type { Tod } from "../timeOfDay";
+
+/** the study with the window's sunbeams painted out (scripts/make-room-night.py) */
+const ROOM_NIGHT = "/home/room-night.webp";
 import { PixelIcon } from "../ui/PixelIcon";
 import {
   BEAM, INTERACTABLES, LIGHTS, MIRROR, MIRRORED, ROOM, SEATS, SEAT_OF, SPAWN, SHEET, WINDOW, drawTraveler, facingOf, findPath, inside, nearOf, walkFree,
@@ -114,7 +117,7 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
     let raf = 0, alive = true;
     const ctx = canvas.current!.getContext("2d")!;
     Promise.all([
-      loadImg(ROOM.src), loadImg(sheetSrc(look)), loadImg(sitSrc(look)), loadImg(DOG.src),
+      loadImg(tod === "night" ? ROOM_NIGHT : ROOM.src), loadImg(sheetSrc(look)), loadImg(sitSrc(look)), loadImg(DOG.src),
       loadImg(HEARTH.fire), loadImg(HEARTH.base), loadImg(HEARTH.front), loadImg(CANDLES.src),
     ]).then(([room, sheet, sitSheet, dogImg, fire, fireBase, fireFront, candles]) => {
       if (!alive) return;
@@ -340,6 +343,10 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
           ctx.fillRect(0, 0, ROOM.w, ROOM.h);
           poly(ctx, WINDOW);
           ctx.fillStyle = "rgba(40,52,120,.75)";
+          ctx.fill();
+          // the mirror reflects the dark window, not the daylit one painted in it
+          poly(ctx, MIRROR.glass);
+          ctx.fillStyle = "rgba(60,72,140,.7)";
           ctx.fill();
           ctx.restore();
         } else if (tod === "day") {

@@ -67,9 +67,9 @@ export default function App() {
     const t = window.setTimeout(() => {
       [
         "/home/door.webp", "/home/door-inside.webp", "/home/door-frames.webp", "/home/door-light.webp",
-        "/home/room.webp", "/home/traveler-a.webp", "/home/traveler-b.webp",
+        "/home/room.webp", currentTod() === "night" ? "/home/room-night.webp" : "", "/home/traveler-a.webp", "/home/traveler-b.webp",
         "/home/fire.webp", "/home/fire-base.webp", "/home/fire-front.webp", "/home/candles.webp", "/home/dengu.webp",
-      ].forEach((src) => {
+      ].filter(Boolean).forEach((src) => {
         const img = new Image();
         img.decoding = "async";
         img.src = src;
