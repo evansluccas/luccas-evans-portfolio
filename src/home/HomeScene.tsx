@@ -53,6 +53,8 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
   const prompt = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.9);
   const [narrow, setNarrow] = useState(false);
+  /** the room drawn small on a wide screen (a short laptop window, a phone on its side): HUD at the screen edges, compact when space is tight */
+  const [short, setShort] = useState<false | "edge" | "tight">(false);
   const [near, setNear] = useState<Near | null>(null);
   const nearRef = useRef<Near | null>(null);
   const greetRef = useRef(onGreetDog);
@@ -105,12 +107,28 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
       boxW.current = width;
       // phones: show the room bigger than the screen and let the camera follow the traveler
       const narrow = width < 760;
+      // below ~0.8 the HUD inside the frame starts covering the signs: move it to the screen edges and give the room
+      // the space between them, at full size when ~300px per side is free, otherwise in a compact form (~180px)
+      const fit = Math.min(width / ROOM.w, (height - 40) / ROOM.h, 1.25);
+      const edge = !narrow && fit < 0.8;
+      const roomy = Math.min((width - 600) / ROOM.w, (height - 12) / ROOM.h);
+      const tight = edge && roomy < fit * 0.95;
+      const scaleNow = narrow ? Math.min((height * 0.62) / ROOM.h, 0.7) : !edge ? fit : tight ? Math.min((width - 360) / ROOM.w, (height - 12) / ROOM.h) : roomy;
       setNarrow(narrow);
-      setScale(narrow ? Math.min((height * 0.62) / ROOM.h, 0.7) : Math.min(width / ROOM.w, (height - 40) / ROOM.h, 1.25));
+      setShort(edge ? (tight ? "tight" : "edge") : false);
+      setScale(scaleNow);
     });
     ro.observe(box.current!);
     return () => ro.disconnect();
   }, []);
+
+  // the side menu lives outside this component, so the HUD mode is set on the page for the CSS to follow
+  useEffect(() => {
+    const root = document.documentElement;
+    if (short) root.dataset.hud = short;
+    else delete root.dataset.hud;
+    return () => void delete root.dataset.hud;
+  }, [short]);
 
   // render loop
   useEffect(() => {
@@ -510,9 +528,9 @@ export function HomeScene({ look, tod, paused, onInteract, onGreetDog, overlay }
             </motion.button>
           )}
         </div>
-        {!narrow && <div className="home-frame-hud">{overlay}</div>}
+        {!narrow && !short && <div className="home-frame-hud">{overlay}</div>}
       </motion.div>
-      {narrow && overlay}
+      {(narrow || short) && overlay}
       <p className="home-hint">Click to walk · arrows or WASD · walk up to a sign and press E</p>
     </div>
   );
